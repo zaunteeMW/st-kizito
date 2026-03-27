@@ -1,0 +1,73 @@
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  category: string;
+  available: boolean;
+  cover: string;
+}
+
+export interface Discussion {
+  id: string;
+  name: string;
+  description: string;
+  members: number;
+  posts: number;
+  color: string;
+}
+
+export interface PastPaper {
+  id: string;
+  subject: string;
+  year: number;
+  term: string;
+  form: string;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  date: string;
+  priority: "high" | "medium" | "low";
+  author: string;
+}
+
+export const books: Book[] = [
+  { id: "1", title: "Things Fall Apart", author: "Chinua Achebe", category: "Literature", available: true, cover: "📕" },
+  { id: "2", title: "A Guide to Physics", author: "K. Johnson", category: "Science", available: true, cover: "📗" },
+  { id: "3", title: "Mathematics Today", author: "J. Mbugua", category: "Mathematics", available: false, cover: "📘" },
+  { id: "4", title: "Geography for Secondary", author: "P. Wanjiku", category: "Geography", available: true, cover: "📙" },
+  { id: "5", title: "History of East Africa", author: "B. Ogot", category: "History", available: true, cover: "📕" },
+  { id: "6", title: "Biology Made Easy", author: "S. Maina", category: "Science", available: false, cover: "📗" },
+  { id: "7", title: "English Grammar in Use", author: "R. Murphy", category: "English", available: true, cover: "📘" },
+  { id: "8", title: "Chemistry Simplified", author: "M. Njoroge", category: "Science", available: true, cover: "📙" },
+];
+
+export const discussions: Discussion[] = [
+  { id: "1", name: "Mathematics Help", description: "Get help with math problems and share solutions", members: 45, posts: 128, color: "bg-primary" },
+  { id: "2", name: "Science Club", description: "Discuss experiments, theories, and science news", members: 38, posts: 95, color: "bg-secondary" },
+  { id: "3", name: "Book Club", description: "Read and discuss set books and novels", members: 32, posts: 67, color: "bg-accent" },
+  { id: "4", name: "Exam Prep", description: "Share study tips and revision strategies", members: 56, posts: 203, color: "bg-info" },
+  { id: "5", name: "Debate Society", description: "Practice debate skills and discuss current affairs", members: 28, posts: 54, color: "bg-success" },
+];
+
+export const pastPapers: PastPaper[] = [
+  { id: "1", subject: "Mathematics", year: 2024, term: "Term 1", form: "Form 3" },
+  { id: "2", subject: "English", year: 2024, term: "Term 1", form: "Form 3" },
+  { id: "3", subject: "Physics", year: 2024, term: "Term 1", form: "Form 4" },
+  { id: "4", subject: "Chemistry", year: 2023, term: "Term 3", form: "Form 4" },
+  { id: "5", subject: "Biology", year: 2023, term: "Term 3", form: "Form 3" },
+  { id: "6", subject: "Geography", year: 2023, term: "Term 2", form: "Form 2" },
+  { id: "7", subject: "History", year: 2024, term: "Term 2", form: "Form 4" },
+  { id: "8", subject: "Mathematics", year: 2023, term: "Term 2", form: "Form 2" },
+  { id: "9", subject: "English", year: 2023, term: "Term 1", form: "Form 1" },
+  { id: "10", subject: "Physics", year: 2024, term: "Term 2", form: "Form 3" },
+];
+
+export const announcements: Announcement[] = [
+  { id: "1", title: "Mid-Term Exams Schedule", content: "Mid-term examinations will begin on 14th April. Please collect your timetables from your class teachers.", date: "2026-03-25", priority: "high", author: "Principal" },
+  { id: "2", title: "Science Fair Next Month", content: "The annual Science Fair will be held on 20th April. Students interested in participating should register with the Science department.", date: "2026-03-24", priority: "medium", author: "Science Dept" },
+  { id: "3", title: "Library New Arrivals", content: "New textbooks and revision materials have arrived. Visit the library to check out the latest additions.", date: "2026-03-23", priority: "low", author: "Librarian" },
+  { id: "4", title: "Sports Day Postponed", content: "Due to weather conditions, Sports Day has been moved to 28th March. All students should prepare accordingly.", date: "2026-03-22", priority: "medium", author: "Sports Dept" },
+];
