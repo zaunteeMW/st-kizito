@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 
 const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/groups", label: "Groups", icon: MessageSquare },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
