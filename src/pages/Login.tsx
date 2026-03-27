@@ -25,8 +25,8 @@ const Login = () => {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary text-primary-foreground mx-auto">
             <GraduationCap className="w-8 h-8" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">SchoolHub</h1>
-          <p className="text-muted-foreground">Your student portal for learning & collaboration</p>
+          <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
+          <p className="text-muted-foreground">Student portal for learning & collaboration</p>
         </div>
 
         <Card className="border-2">
