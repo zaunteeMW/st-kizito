@@ -1,0 +1,97 @@
+import { ReactNode, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import {
+  BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
+  LogOut, GraduationCap, Menu, X
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/library", label: "Library", icon: BookOpen },
+  { path: "/groups", label: "Groups", icon: MessageSquare },
+  { path: "/past-papers", label: "Past Papers", icon: FileText },
+  { path: "/announcements", label: "Announcements", icon: Megaphone },
+];
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const { student, logout } = useAuth();
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* Sidebar */}
+      <aside className={cn(
+        "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static",
+        mobileOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <div className="p-5 border-b flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
+            <GraduationCap className="w-5 h-5" />
+          </div>
+          <span className="font-serif text-xl font-bold">SchoolHub</span>
+          <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)}>
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1">
+          {navItems.map(({ path, label, icon: Icon }) => (
+            <Link
+              key={path}
+              to={path}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                location.pathname === path
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-9 h-9 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center font-bold text-sm">
+              {student?.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">{student?.name}</p>
+              <p className="text-xs text-muted-foreground">Student</p>
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={logout}>
+            <LogOut className="w-4 h-4" /> Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Overlay */}
+      {mobileOpen && (
+        <div className="fixed inset-0 bg-foreground/20 z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
+      )}
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-14 border-b bg-card flex items-center px-4 lg:px-6 gap-3 sticky top-0 z-30">
+          <button className="lg:hidden" onClick={() => setMobileOpen(true)}>
+            <Menu className="w-5 h-5" />
+          </button>
+          <h2 className="font-serif text-lg font-semibold">
+            {navItems.find(n => n.path === location.pathname)?.label || "SchoolHub"}
+          </h2>
+        </header>
+        <main className="flex-1 p-4 lg:p-6 overflow-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

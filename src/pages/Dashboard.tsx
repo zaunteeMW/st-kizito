@@ -1,0 +1,87 @@
+import { useAuth } from "@/lib/auth";
+import { books, discussions, announcements, pastPapers } from "@/lib/data";
+import { Card, CardContent } from "@/components/ui/card";
+import { BookOpen, MessageSquare, FileText, Megaphone } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const stats = [
+  { label: "Library Books", value: books.length, icon: BookOpen, color: "bg-primary", path: "/library" },
+  { label: "Discussion Groups", value: discussions.length, icon: MessageSquare, color: "bg-secondary", path: "/groups" },
+  { label: "Past Papers", value: pastPapers.length, icon: FileText, color: "bg-accent", path: "/past-papers" },
+  { label: "Announcements", value: announcements.length, icon: Megaphone, color: "bg-info", path: "/announcements" },
+];
+
+export default function Dashboard() {
+  const { student } = useAuth();
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      <div>
+        <h1 className="text-2xl lg:text-3xl font-bold">
+          Welcome back, {student?.name.split(" ")[0]}! 👋
+        </h1>
+        <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map(({ label, value, icon: Icon, color, path }) => (
+          <Link key={label} to={path}>
+            <Card className="hover:shadow-md transition-shadow cursor-pointer border-2 hover:border-primary/30">
+              <CardContent className="p-4">
+                <div className={`w-10 h-10 rounded-xl ${color} text-primary-foreground flex items-center justify-center mb-3`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-sm text-muted-foreground">{label}</p>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card className="border-2">
+          <CardContent className="p-5">
+            <h3 className="font-serif text-lg font-semibold mb-4 flex items-center gap-2">
+              <Megaphone className="w-5 h-5 text-primary" /> Latest Announcements
+            </h3>
+            <div className="space-y-3">
+              {announcements.slice(0, 3).map(a => (
+                <div key={a.id} className="p-3 rounded-lg bg-muted/50">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-sm">{a.title}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      a.priority === "high" ? "bg-destructive/10 text-destructive" :
+                      a.priority === "medium" ? "bg-warning/10 text-warning" :
+                      "bg-muted text-muted-foreground"
+                    }`}>{a.priority}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">{a.author} · {a.date}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-2">
+          <CardContent className="p-5">
+            <h3 className="font-serif text-lg font-semibold mb-4 flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-primary" /> Available Books
+            </h3>
+            <div className="space-y-3">
+              {books.filter(b => b.available).slice(0, 4).map(b => (
+                <div key={b.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50">
+                  <span className="text-2xl">{b.cover}</span>
+                  <div>
+                    <p className="font-medium text-sm">{b.title}</p>
+                    <p className="text-xs text-muted-foreground">{b.author}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
