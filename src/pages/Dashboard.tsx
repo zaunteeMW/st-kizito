@@ -21,6 +21,7 @@ export default function Dashboard() {
           Welcome back, {student?.name.split(" ")[0]}! 👋
         </h1>
         <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
+        <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">REMEMBER EDUCATION IS A KEY</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
