@@ -4,9 +4,10 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, GraduationCap, Menu, X
+  LogOut, Menu, X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import schoolLogo from "@/assets/school-logo.png";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -29,9 +30,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-5 border-b flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-            <GraduationCap className="w-5 h-5" />
-          </div>
+          <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain" />
           <span className="font-serif text-xl font-bold">St Kizito</span>
           <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)}>
             <X className="w-5 h-5" />

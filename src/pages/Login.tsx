@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { GraduationCap } from "lucide-react";
+import schoolLogo from "@/assets/school-logo.png";
 
 const Login = () => {
   const [name, setName] = useState("");
@@ -22,9 +22,7 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary text-primary-foreground mx-auto">
-            <GraduationCap className="w-8 h-8" />
-          </div>
+          <img src={schoolLogo} alt="St Kizito Community School" className="w-20 h-20 mx-auto object-contain" />
           <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
           <p className="text-muted-foreground">Student portal for learning & collaboration</p>
         </div>
