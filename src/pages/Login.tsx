@@ -26,6 +26,7 @@ const Login = () => {
           <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
           
           <p className="text-muted-foreground">Student portal for learning & collaboration</p>
+          <p className="text-sm font-semibold text-primary italic tracking-wide">ALWAYS STRIVING FOR EXCELLENCE</p>
         </div>
 
         <Card className="border-2">
