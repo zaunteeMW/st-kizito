@@ -24,6 +24,7 @@ const Login = () => {
         <div className="text-center space-y-3">
           <img src={schoolLogo} alt="St Kizito Community School" className="w-20 h-20 mx-auto object-contain" />
           <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
+          <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">Always Striving Excellence</p>
           <p className="text-muted-foreground">Student portal for learning & collaboration</p>
         </div>
 
