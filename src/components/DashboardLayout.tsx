@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
             <GraduationCap className="w-5 h-5" />
           </div>
-          <span className="font-serif text-xl font-bold">SchoolHub</span>
+          <span className="font-serif text-xl font-bold">St Kizito</span>
           <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)}>
             <X className="w-5 h-5" />
           </button>
@@ -85,7 +85,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <Menu className="w-5 h-5" />
           </button>
           <h2 className="font-serif text-lg font-semibold">
-            {navItems.find(n => n.path === location.pathname)?.label || "SchoolHub"}
+            {navItems.find(n => n.path === location.pathname)?.label || "St Kizito Community School"}
           </h2>
         </header>
         <main className="flex-1 p-4 lg:p-6 overflow-auto">
