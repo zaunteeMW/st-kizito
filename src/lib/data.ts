@@ -22,6 +22,7 @@ export interface PastPaper {
   year: number;
   term: string;
   form: string;
+  fileUrl?: string;
 }
 
 export interface Announcement {
@@ -63,6 +64,7 @@ export const pastPapers: PastPaper[] = [
   { id: "8", subject: "Mathematics", year: 2023, term: "Term 2", form: "Form 2" },
   { id: "9", subject: "English", year: 2023, term: "Term 1", form: "Form 1" },
   { id: "10", subject: "Physics", year: 2024, term: "Term 2", form: "Form 3" },
+  { id: "11", subject: "Physical Science", year: 1999, term: "MSCE", form: "Form 4", fileUrl: "/papers/1999_MSCE_Physical_Science_Paper1.pdf" },
 ];
 
 export const announcements: Announcement[] = [
