@@ -37,16 +37,12 @@ export interface Announcement {
 }
 
 export const books: Book[] = [
-  { id: "1", title: "Things Fall Apart", author: "Chinua Achebe", category: "Literature", form: "Form 3", available: true, cover: "📕" },
-  { id: "2", title: "A Guide to Physics", author: "K. Johnson", category: "Science", form: "Form 3", available: true, cover: "📗" },
-  { id: "9", title: "Agriculture Book 3", author: "Various", category: "Agriculture", form: "Form 3", available: true, cover: "🌾", fileUrl: "/books/Agricultural_book3.pdf" },
-  { id: "3", title: "Mathematics Today", author: "J. Mbugua", category: "Mathematics", form: "Form 2", available: false, cover: "📘" },
-  { id: "4", title: "Geography for Secondary", author: "P. Wanjiku", category: "Geography", form: "Form 1", available: true, cover: "📙" },
-  { id: "5", title: "History of East Africa", author: "B. Ogot", category: "History", form: "Form 2", available: true, cover: "📕" },
-  { id: "6", title: "Biology Made Easy", author: "S. Maina", category: "Science", form: "Form 4", available: false, cover: "📗" },
-  { id: "10", title: "Form 4 Biology", author: "Sir Lita", category: "Science", form: "Form 4", available: true, cover: "🧬", fileUrl: "/books/FORM_4_BIOLOGY.pdf" },
-  { id: "7", title: "English Grammar in Use", author: "R. Murphy", category: "English", form: "Form 1", available: true, cover: "📘" },
-  { id: "8", title: "Chemistry Simplified", author: "M. Njoroge", category: "Science", form: "Form 4", available: true, cover: "📙" },
+  { id: "1", title: "Agriculture Form 3 (Kayembe)", author: "Kayembe", category: "Agriculture", form: "Form 3", available: true, cover: "🌾", fileUrl: "/books/agriculture_form_3_kayembe.pdf" },
+  { id: "2", title: "Agricultural Book 3", author: "Various", category: "Agriculture", form: "Form 3", available: true, cover: "🌾", fileUrl: "/books/Agricultural_book3_v2.pdf" },
+  { id: "3", title: "Agriculture Form 3 (Kayembe) Vol.2", author: "Kayembe", category: "Agriculture", form: "Form 3", available: true, cover: "🌾", fileUrl: "/books/agriculture_form_3_kayembe_v2.pdf" },
+  { id: "4", title: "Arise in Mathematics Book 3", author: "Various", category: "Mathematics", form: "Form 3", available: true, cover: "📘", fileUrl: "/books/Arise_in_Mathematics_Students_Book_3.pdf" },
+  { id: "5", title: "Excel Biology Form 4", author: "Various", category: "Science", form: "Form 4", available: true, cover: "🧬", fileUrl: "/books/EXCEL_BIO4.pdf" },
+  { id: "6", title: "Complete MSCE English Grammar", author: "Wongani Chipeta", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/COMPLETE_MSCE_ENGLISH_GRAMMAR.pdf" },
 ];
 
 export const discussions: Discussion[] = [
