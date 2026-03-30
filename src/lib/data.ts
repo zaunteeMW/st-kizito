@@ -6,6 +6,7 @@ export interface Book {
   form: string;
   available: boolean;
   cover: string;
+  fileUrl?: string;
 }
 
 export interface Discussion {
@@ -38,10 +39,12 @@ export interface Announcement {
 export const books: Book[] = [
   { id: "1", title: "Things Fall Apart", author: "Chinua Achebe", category: "Literature", form: "Form 3", available: true, cover: "📕" },
   { id: "2", title: "A Guide to Physics", author: "K. Johnson", category: "Science", form: "Form 3", available: true, cover: "📗" },
+  { id: "9", title: "Agriculture Book 3", author: "Various", category: "Agriculture", form: "Form 3", available: true, cover: "🌾", fileUrl: "/books/Agricultural_book3.pdf" },
   { id: "3", title: "Mathematics Today", author: "J. Mbugua", category: "Mathematics", form: "Form 2", available: false, cover: "📘" },
   { id: "4", title: "Geography for Secondary", author: "P. Wanjiku", category: "Geography", form: "Form 1", available: true, cover: "📙" },
   { id: "5", title: "History of East Africa", author: "B. Ogot", category: "History", form: "Form 2", available: true, cover: "📕" },
   { id: "6", title: "Biology Made Easy", author: "S. Maina", category: "Science", form: "Form 4", available: false, cover: "📗" },
+  { id: "10", title: "Form 4 Biology", author: "Sir Lita", category: "Science", form: "Form 4", available: true, cover: "🧬", fileUrl: "/books/FORM_4_BIOLOGY.pdf" },
   { id: "7", title: "English Grammar in Use", author: "R. Murphy", category: "English", form: "Form 1", available: true, cover: "📘" },
   { id: "8", title: "Chemistry Simplified", author: "M. Njoroge", category: "Science", form: "Form 4", available: true, cover: "📙" },
 ];
