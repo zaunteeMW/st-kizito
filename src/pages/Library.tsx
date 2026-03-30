@@ -69,10 +69,20 @@ export default function Library() {
                   </div>
                   <Badge variant="outline" className="text-xs">{book.category}</Badge>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => toast.info("Reader coming soon!")}>
+                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
+                      if (book.fileUrl) window.open(book.fileUrl, "_blank");
+                      else toast.info("PDF not yet available.");
+                    }}>
                       <BookOpen className="w-3 h-3" /> Read
                     </Button>
-                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => toast.info("Download coming soon!")}>
+                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
+                      if (book.fileUrl) {
+                        const a = document.createElement("a");
+                        a.href = book.fileUrl;
+                        a.download = book.fileUrl.split("/").pop() || "book.pdf";
+                        a.click();
+                      } else toast.info("PDF not yet available.");
+                    }}>
                       <Download className="w-3 h-3" /> Download
                     </Button>
                   </div>
