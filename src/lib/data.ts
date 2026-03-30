@@ -3,6 +3,7 @@ export interface Book {
   title: string;
   author: string;
   category: string;
+  form: string;
   available: boolean;
   cover: string;
 }
@@ -35,14 +36,14 @@ export interface Announcement {
 }
 
 export const books: Book[] = [
-  { id: "1", title: "Things Fall Apart", author: "Chinua Achebe", category: "Literature", available: true, cover: "📕" },
-  { id: "2", title: "A Guide to Physics", author: "K. Johnson", category: "Science", available: true, cover: "📗" },
-  { id: "3", title: "Mathematics Today", author: "J. Mbugua", category: "Mathematics", available: false, cover: "📘" },
-  { id: "4", title: "Geography for Secondary", author: "P. Wanjiku", category: "Geography", available: true, cover: "📙" },
-  { id: "5", title: "History of East Africa", author: "B. Ogot", category: "History", available: true, cover: "📕" },
-  { id: "6", title: "Biology Made Easy", author: "S. Maina", category: "Science", available: false, cover: "📗" },
-  { id: "7", title: "English Grammar in Use", author: "R. Murphy", category: "English", available: true, cover: "📘" },
-  { id: "8", title: "Chemistry Simplified", author: "M. Njoroge", category: "Science", available: true, cover: "📙" },
+  { id: "1", title: "Things Fall Apart", author: "Chinua Achebe", category: "Literature", form: "Form 3", available: true, cover: "📕" },
+  { id: "2", title: "A Guide to Physics", author: "K. Johnson", category: "Science", form: "Form 3", available: true, cover: "📗" },
+  { id: "3", title: "Mathematics Today", author: "J. Mbugua", category: "Mathematics", form: "Form 2", available: false, cover: "📘" },
+  { id: "4", title: "Geography for Secondary", author: "P. Wanjiku", category: "Geography", form: "Form 1", available: true, cover: "📙" },
+  { id: "5", title: "History of East Africa", author: "B. Ogot", category: "History", form: "Form 2", available: true, cover: "📕" },
+  { id: "6", title: "Biology Made Easy", author: "S. Maina", category: "Science", form: "Form 4", available: false, cover: "📗" },
+  { id: "7", title: "English Grammar in Use", author: "R. Murphy", category: "English", form: "Form 1", available: true, cover: "📘" },
+  { id: "8", title: "Chemistry Simplified", author: "M. Njoroge", category: "Science", form: "Form 4", available: true, cover: "📙" },
 ];
 
 export const discussions: Discussion[] = [
