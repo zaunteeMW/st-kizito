@@ -87,6 +87,8 @@ export const pastPapers: PastPaper[] = [
   { id: "31", subject: "Chichewa", year: 2023, term: "Term 3", form: "Form 4" },
   { id: "32", subject: "Bible Knowledge", year: 2024, term: "Term 1", form: "Form 1" },
   { id: "33", subject: "Bible Knowledge", year: 2023, term: "Term 2", form: "Form 3" },
+  { id: "34", subject: "Business Studies", year: 2024, term: "Term 1", form: "Form 3" },
+  { id: "35", subject: "Business Studies", year: 2023, term: "Term 2", form: "Form 4" },
 ];
 
 export const announcements: Announcement[] = [
