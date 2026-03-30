@@ -5,13 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search } from "lucide-react";
+import { Search, BookOpen, Download } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Library() {
   const [search, setSearch] = useState("");
   const [form, setForm] = useState("all");
-  const [borrowed, setBorrowed] = useState<string[]>([]);
 
   const forms = [...new Set(books.map(b => b.form))];
 
@@ -30,21 +29,11 @@ export default function Library() {
 
   const sortedForms = Object.keys(groupedByForm).sort();
 
-  const handleBorrow = (id: string, title: string) => {
-    setBorrowed(prev => [...prev, id]);
-    toast.success(`"${title}" has been borrowed! Return by next week.`);
-  };
-
-  const handleReturn = (id: string, title: string) => {
-    setBorrowed(prev => prev.filter(b => b !== id));
-    toast.success(`"${title}" has been returned. Thank you!`);
-  };
-
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold">School Library</h1>
-        <p className="text-muted-foreground mt-1">Browse and borrow books for your studies.</p>
+        <p className="text-muted-foreground mt-1">Browse, read, and download books for your studies.</p>
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -70,34 +59,26 @@ export default function Library() {
         <div key={formName} className="space-y-3">
           <h2 className="text-lg font-semibold text-primary">{formName}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {groupedByForm[formName].map(book => {
-              const isBorrowed = borrowed.includes(book.id);
-              return (
-                <Card key={book.id} className="border-2 hover:shadow-md transition-shadow">
-                  <CardContent className="p-4 space-y-3">
-                    <div className="text-5xl text-center py-3 bg-muted/50 rounded-lg">{book.cover}</div>
-                    <div>
-                      <p className="font-semibold text-sm leading-tight">{book.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{book.author}</p>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-xs">{book.category}</Badge>
-                      {!book.available && !isBorrowed ? (
-                        <Badge variant="secondary" className="text-xs">Unavailable</Badge>
-                      ) : isBorrowed ? (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleReturn(book.id, book.title)}>
-                          Return
-                        </Button>
-                      ) : (
-                        <Button size="sm" className="text-xs h-7" onClick={() => handleBorrow(book.id, book.title)}>
-                          Borrow
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+            {groupedByForm[formName].map(book => (
+              <Card key={book.id} className="border-2 hover:shadow-md transition-shadow">
+                <CardContent className="p-4 space-y-3">
+                  <div className="text-5xl text-center py-3 bg-muted/50 rounded-lg">{book.cover}</div>
+                  <div>
+                    <p className="font-semibold text-sm leading-tight">{book.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{book.author}</p>
+                  </div>
+                  <Badge variant="outline" className="text-xs">{book.category}</Badge>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => toast.info("Reader coming soon!")}>
+                      <BookOpen className="w-3 h-3" /> Read
+                    </Button>
+                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => toast.info("Download coming soon!")}>
+                      <Download className="w-3 h-3" /> Download
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
       ))}
