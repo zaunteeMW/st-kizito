@@ -43,6 +43,16 @@ export const books: Book[] = [
   { id: "4", title: "Arise in Mathematics Book 3", author: "Various", category: "Mathematics", form: "Form 3", available: true, cover: "📘", fileUrl: "/books/Arise_in_Mathematics_Students_Book_3.pdf" },
   { id: "5", title: "Excel Biology Form 4", author: "Various", category: "Science", form: "Form 4", available: true, cover: "🧬", fileUrl: "/books/EXCEL_BIO4.pdf" },
   { id: "6", title: "Complete MSCE English Grammar", author: "Wongani Chipeta", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/COMPLETE_MSCE_ENGLISH_GRAMMAR.pdf" },
+  { id: "7", title: "Tizame M'Chichewa", author: "Various", category: "Chichewa", form: "Form 3", available: true, cover: "📕", fileUrl: "/books/Tizame_m_chichewa.pdf" },
+  { id: "8", title: "Chichewa Galamala", author: "Various", category: "Chichewa", form: "Form 4", available: true, cover: "📕", fileUrl: "/books/CHICHEWA_GALAMALA.pdf" },
+  { id: "9", title: "Agriculture Form 1", author: "Various", category: "Agriculture", form: "Form 1", available: true, cover: "🌾", fileUrl: "/books/agriculture_form_1.pdf" },
+  { id: "10", title: "Physics (Kudinkula Mwapaizy Wizy)", author: "Various", category: "Physics", form: "Form 3", available: true, cover: "⚛️", fileUrl: "/books/physics_Kudinkula_mwapaizy_wizy.pdf" },
+  { id: "11", title: "Bible Knowledge Form 1 Notes", author: "Various", category: "Bible Knowledge", form: "Form 1", available: true, cover: "📖", fileUrl: "/books/BK_FORM_1_NOTES.pdf" },
+  { id: "12", title: "Bible Knowledge Form 1", author: "Various", category: "Bible Knowledge", form: "Form 1", available: true, cover: "📖", fileUrl: "/books/BK_FORM_1_015434.pdf" },
+  { id: "13", title: "Bible Knowledge Form 1 (Revised 2022)", author: "Various", category: "Bible Knowledge", form: "Form 1", available: true, cover: "📖", fileUrl: "/books/REVISED_2022_F1_BK.pdf" },
+  { id: "14", title: "JCE Bible Knowledge Form 2", author: "Various", category: "Bible Knowledge", form: "Form 2", available: true, cover: "📖", fileUrl: "/books/J_C_E_BK_FORM_2.pdf" },
+  { id: "15", title: "Bible Knowledge for MSCE", author: "Various", category: "Bible Knowledge", form: "Form 4", available: true, cover: "📖", fileUrl: "/books/BIBLE_KNOWLEDGE_FOR_MSCE.pdf" },
+  { id: "16", title: "Bible Knowledge Form 3 Term 3", author: "Various", category: "Bible Knowledge", form: "Form 3", available: true, cover: "📖", fileUrl: "/books/BK_FORM_3_TERM_THREE_1.pdf" },
 ];
 
 export const discussions: Discussion[] = [
