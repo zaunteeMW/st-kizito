@@ -53,6 +53,16 @@ export const books: Book[] = [
   { id: "14", title: "JCE Bible Knowledge Form 2", author: "Various", category: "Bible Knowledge", form: "Form 2", available: true, cover: "📖", fileUrl: "/books/J_C_E_BK_FORM_2.pdf" },
   { id: "15", title: "Bible Knowledge for MSCE", author: "Various", category: "Bible Knowledge", form: "Form 4", available: true, cover: "📖", fileUrl: "/books/BIBLE_KNOWLEDGE_FOR_MSCE.pdf" },
   { id: "16", title: "Bible Knowledge Form 3 Term 3", author: "Various", category: "Bible Knowledge", form: "Form 3", available: true, cover: "📖", fileUrl: "/books/BK_FORM_3_TERM_THREE_1.pdf" },
+  { id: "17", title: "JC Biology Form 1", author: "Various", category: "Biology", form: "Form 1", available: true, cover: "🧬", fileUrl: "/books/JC_BIOLOGY_FORM_1.pdf" },
+  { id: "18", title: "JC Biology Form 2", author: "Various", category: "Biology", form: "Form 2", available: true, cover: "🧬", fileUrl: "/books/JC_BIOLOGY_FORM_2.pdf" },
+  { id: "19", title: "MSCE Biology Form 3", author: "Various", category: "Biology", form: "Form 3", available: true, cover: "🧬", fileUrl: "/books/MSCE_BIOLOGY_FORM_3.pdf" },
+  { id: "20", title: "MSCE Biology Form 4", author: "Various", category: "Biology", form: "Form 4", available: true, cover: "🧬", fileUrl: "/books/MSCE_BIOLOGY_FORM_4.pdf" },
+  { id: "21", title: "Business Studies JCE", author: "Various", category: "Business Studies", form: "Form 2", available: true, cover: "💼", fileUrl: "/books/BUSINESS_STUDIES_JCE.pdf" },
+  { id: "22", title: "Business Studies MSCE", author: "Various", category: "Business Studies", form: "Form 4", available: true, cover: "💼", fileUrl: "/books/BUSINESS_STUDIES_MSCE.pdf" },
+  { id: "23", title: "JC Chemistry Form 1", author: "Various", category: "Chemistry", form: "Form 1", available: true, cover: "🧪", fileUrl: "/books/JC_CHEMISTRY_FORM_1.pdf" },
+  { id: "24", title: "JC Chemistry Form 2", author: "Various", category: "Chemistry", form: "Form 2", available: true, cover: "🧪", fileUrl: "/books/JC_CHEMISTRY_FORM_2.pdf" },
+  { id: "25", title: "MSCE Chemistry Form 3", author: "Various", category: "Chemistry", form: "Form 3", available: true, cover: "🧪", fileUrl: "/books/MSCE_CHEMISTRY_FORM_3.pdf" },
+  { id: "26", title: "MSCE Chemistry Form 4", author: "Various", category: "Chemistry", form: "Form 4", available: true, cover: "🧪", fileUrl: "/books/MSCE_CHEMISTRY_FORM_4.pdf" },
 ];
 
 export const discussions: Discussion[] = [
