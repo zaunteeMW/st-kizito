@@ -73,6 +73,16 @@ export const books: Book[] = [
   { id: "34", title: "Computer Software", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/COMPUTER_SOFTWARE.pdf" },
   { id: "35", title: "Management of Computers", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/MANAGEMENT_OF_COMPUTERS.pdf" },
   { id: "36", title: "Safe Use of Computers", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/SAFE_USE_OF_COMPUTERS.pdf" },
+  { id: "37", title: "Word Processing", author: "Various", category: "Computer Studies", form: "Form 2", available: true, cover: "💻", fileUrl: "/books/WORD_PROCESSING.pdf" },
+  { id: "38", title: "Presentation Software", author: "Various", category: "Computer Studies", form: "Form 2", available: true, cover: "💻", fileUrl: "/books/PRESENTATION_SOFTWARE.pdf" },
+  { id: "39", title: "Computers and Their Use", author: "Various", category: "Computer Studies", form: "Form 2", available: true, cover: "💻", fileUrl: "/books/COMPUTERS_AND_THEIR_USE.pdf" },
+  { id: "40", title: "Computer and the Society", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/COMPUTER_AND_THE_SOCIETY.pdf" },
+  { id: "41", title: "Assembling a Computer", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/ASSEMBLING_A_COMPUTER.pdf" },
+  { id: "42", title: "MS Publisher", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/Ms_Publisher.pdf" },
+  { id: "43", title: "Programming Fundamentals", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/PROGRAMMING_FUNDAMENTALS.pdf" },
+  { id: "44", title: "Software Installation", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/SOFTWARE_INSTALLATION.pdf" },
+  { id: "45", title: "Troubleshooting Computer Hardware", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/TROUBLESHOOTING_COMPUTER_HARDWARE.pdf" },
+  { id: "46", title: "Using Desktop Publisher 2007", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/USING_DESKTOP_PUBLISHER_2007.pdf" },
 ];
 
 export const discussions: Discussion[] = [
