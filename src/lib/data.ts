@@ -63,6 +63,16 @@ export const books: Book[] = [
   { id: "24", title: "JC Chemistry Form 2", author: "Various", category: "Chemistry", form: "Form 2", available: true, cover: "🧪", fileUrl: "/books/JC_CHEMISTRY_FORM_2.pdf" },
   { id: "25", title: "MSCE Chemistry Form 3", author: "Various", category: "Chemistry", form: "Form 3", available: true, cover: "🧪", fileUrl: "/books/MSCE_CHEMISTRY_FORM_3.pdf" },
   { id: "26", title: "MSCE Chemistry Form 4", author: "Various", category: "Chemistry", form: "Form 4", available: true, cover: "🧪", fileUrl: "/books/MSCE_CHEMISTRY_FORM_4.pdf" },
+  { id: "27", title: "JC Chichewa Form 1", author: "Various", category: "Chichewa", form: "Form 1", available: true, cover: "📕", fileUrl: "/books/JC_CHICHEWA_FORM_1.pdf" },
+  { id: "28", title: "JC Chichewa Form 2", author: "Various", category: "Chichewa", form: "Form 2", available: true, cover: "📕", fileUrl: "/books/JC_CHICHEWA_FORM_2.pdf" },
+  { id: "29", title: "MSCE Chichewa Form 3", author: "Various", category: "Chichewa", form: "Form 3", available: true, cover: "📕", fileUrl: "/books/MSCE_CHICHEWA_FORM_3.pdf" },
+  { id: "30", title: "MSCE Chichewa Form 3 Vol.2", author: "Various", category: "Chichewa", form: "Form 3", available: true, cover: "📕", fileUrl: "/books/MSCE_CHICHEWA_FORM_3_v2.pdf" },
+  { id: "31", title: "Introduction to Computers", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/INTRODUCTION_TO_COMPUTERS.pdf" },
+  { id: "32", title: "Computer Hardware Part 1", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/COMPUTER_HARDWARE_1.pdf" },
+  { id: "33", title: "Computer Hardware Part 2", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/COMPUTER_HARDWARE_2.pdf" },
+  { id: "34", title: "Computer Software", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/COMPUTER_SOFTWARE.pdf" },
+  { id: "35", title: "Management of Computers", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/MANAGEMENT_OF_COMPUTERS.pdf" },
+  { id: "36", title: "Safe Use of Computers", author: "Various", category: "Computer Studies", form: "Form 1", available: true, cover: "💻", fileUrl: "/books/SAFE_USE_OF_COMPUTERS.pdf" },
 ];
 
 export const discussions: Discussion[] = [
