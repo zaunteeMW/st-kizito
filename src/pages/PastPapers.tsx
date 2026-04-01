@@ -3,7 +3,7 @@ import { pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Download } from "lucide-react";
+import { FileText, Download, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 
 export default function PastPapers() {
@@ -53,23 +53,39 @@ export default function PastPapers() {
                 <p className="font-semibold">{paper.subject}</p>
                 <p className="text-sm text-muted-foreground">{paper.form} · {paper.term} · {paper.year}</p>
               </div>
-              <Button
-                variant="outline"
-                className="w-full gap-2"
-                size="sm"
-                onClick={() => {
-                  if (paper.fileUrl) {
-                    const link = document.createElement("a");
-                    link.href = paper.fileUrl;
-                    link.download = `${paper.subject}_${paper.year}_${paper.term}.pdf`;
-                    link.click();
-                  } else {
-                    toast.info("Download will be available soon!");
-                  }
-                }}
-              >
-                <Download className="w-4 h-4" /> Download Paper
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  size="sm"
+                  onClick={() => {
+                    if (paper.fileUrl) {
+                      window.open(paper.fileUrl, "_blank");
+                    } else {
+                      toast.info("Paper will be available soon!");
+                    }
+                  }}
+                >
+                  <BookOpen className="w-4 h-4" /> Read
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  size="sm"
+                  onClick={() => {
+                    if (paper.fileUrl) {
+                      const link = document.createElement("a");
+                      link.href = paper.fileUrl;
+                      link.download = `${paper.subject}_${paper.year}_${paper.term}.pdf`;
+                      link.click();
+                    } else {
+                      toast.info("Download will be available soon!");
+                    }
+                  }}
+                >
+                  <Download className="w-4 h-4" /> Download
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
