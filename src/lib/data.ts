@@ -83,6 +83,16 @@ export const books: Book[] = [
   { id: "44", title: "Software Installation", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/SOFTWARE_INSTALLATION.pdf" },
   { id: "45", title: "Troubleshooting Computer Hardware", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/TROUBLESHOOTING_COMPUTER_HARDWARE.pdf" },
   { id: "46", title: "Using Desktop Publisher 2007", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/USING_DESKTOP_PUBLISHER_2007.pdf" },
+  { id: "47", title: "Microsoft Excel 2013 in Brief", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/MICROSOFT_EXCEL_2013_in_Brief.pdf" },
+  { id: "48", title: "Network Applications", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/NETWORK_APPLICATIONS.pdf" },
+  { id: "49", title: "Using Database", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/USING_DATABASE.pdf" },
+  { id: "50", title: "Using Microsoft Excel 2007", author: "Various", category: "Computer Studies", form: "Form 2", available: true, cover: "💻", fileUrl: "/books/USING_MICROSOFT_EXCEL_2007.pdf" },
+  { id: "51", title: "MSCE English Literature", author: "Various", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/MSCE_ENGLISH_LITERATURE.pdf" },
+  { id: "52", title: "MSCE English Grammar", author: "Various", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/MSCE_ENGLISH_GRAMMAR.pdf" },
+  { id: "53", title: "JC English Literature", author: "Various", category: "English", form: "Form 2", available: true, cover: "📗", fileUrl: "/books/JC_ENGLISH_LITERATURE.pdf" },
+  { id: "54", title: "JC English Grammar Form 1 & 2", author: "Various", category: "English", form: "Form 1", available: true, cover: "📗", fileUrl: "/books/JC_ENGLISH_GRAMMAR_FORM_1_2.pdf" },
+  { id: "55", title: "MSCE Geography Form 4", author: "Various", category: "Geography", form: "Form 4", available: true, cover: "🌍", fileUrl: "/books/MSCE_GEOGRAPHY_FORM_4.pdf" },
+  { id: "56", title: "MSCE Geography Form 3", author: "Various", category: "Geography", form: "Form 3", available: true, cover: "🌍", fileUrl: "/books/MSCE_GEOGRAPHY_FORM_3.pdf" },
 ];
 
 export const discussions: Discussion[] = [
@@ -94,41 +104,7 @@ export const discussions: Discussion[] = [
 ];
 
 export const pastPapers: PastPaper[] = [
-  { id: "1", subject: "Mathematics", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "2", subject: "English", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "3", subject: "Physics", year: 2024, term: "Term 1", form: "Form 4" },
-  { id: "4", subject: "Chemistry", year: 2023, term: "Term 3", form: "Form 4" },
-  { id: "5", subject: "Biology", year: 2023, term: "Term 3", form: "Form 3" },
-  { id: "6", subject: "Geography", year: 2023, term: "Term 2", form: "Form 2" },
-  { id: "7", subject: "History", year: 2024, term: "Term 2", form: "Form 4" },
-  { id: "8", subject: "Mathematics", year: 2023, term: "Term 2", form: "Form 2" },
-  { id: "9", subject: "English", year: 2023, term: "Term 1", form: "Form 1" },
-  { id: "10", subject: "Physics", year: 2024, term: "Term 2", form: "Form 3" },
   { id: "11", subject: "Physical Science", year: 1999, term: "MSCE", form: "Form 4", fileUrl: "/papers/1999_MSCE_Physical_Science_Paper1.pdf" },
-  { id: "12", subject: "Mathematics", year: 2024, term: "Term 2", form: "Form 4" },
-  { id: "13", subject: "Mathematics", year: 2024, term: "Term 3", form: "Form 1" },
-  { id: "14", subject: "English", year: 2024, term: "Term 2", form: "Form 2" },
-  { id: "15", subject: "English", year: 2024, term: "Term 3", form: "Form 4" },
-  { id: "16", subject: "Physics", year: 2023, term: "Term 1", form: "Form 3" },
-  { id: "17", subject: "Physics", year: 2023, term: "Term 3", form: "Form 4" },
-  { id: "18", subject: "Chemistry", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "19", subject: "Chemistry", year: 2024, term: "Term 2", form: "Form 4" },
-  { id: "20", subject: "Biology", year: 2024, term: "Term 1", form: "Form 2" },
-  { id: "21", subject: "Biology", year: 2024, term: "Term 2", form: "Form 4" },
-  { id: "22", subject: "Geography", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "23", subject: "Geography", year: 2024, term: "Term 3", form: "Form 4" },
-  { id: "24", subject: "History", year: 2023, term: "Term 1", form: "Form 2" },
-  { id: "25", subject: "History", year: 2024, term: "Term 3", form: "Form 3" },
-  { id: "26", subject: "Agriculture", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "27", subject: "Agriculture", year: 2023, term: "Term 2", form: "Form 4" },
-  { id: "28", subject: "Computer Studies", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "29", subject: "Computer Studies", year: 2024, term: "Term 2", form: "Form 4" },
-  { id: "30", subject: "Chichewa", year: 2024, term: "Term 1", form: "Form 2" },
-  { id: "31", subject: "Chichewa", year: 2023, term: "Term 3", form: "Form 4" },
-  { id: "32", subject: "Bible Knowledge", year: 2024, term: "Term 1", form: "Form 1" },
-  { id: "33", subject: "Bible Knowledge", year: 2023, term: "Term 2", form: "Form 3" },
-  { id: "34", subject: "Business Studies", year: 2024, term: "Term 1", form: "Form 3" },
-  { id: "35", subject: "Business Studies", year: 2023, term: "Term 2", form: "Form 4" },
 ];
 
 export const announcements: Announcement[] = [
