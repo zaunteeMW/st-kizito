@@ -104,7 +104,15 @@ export const discussions: Discussion[] = [
 ];
 
 export const pastPapers: PastPaper[] = [
-  { id: "11", subject: "Physical Science", year: 1999, term: "MSCE", form: "Form 4", fileUrl: "/papers/1999_MSCE_Physical_Science_Paper1.pdf" },
+  { id: "1", subject: "Physical Science", year: 1999, term: "MSCE", form: "Form 4", fileUrl: "/papers/1999_MSCE_Physical_Science_Paper1.pdf" },
+  { id: "2", subject: "Agriculture", year: 2021, term: "MSCE", form: "Form 4", fileUrl: "/papers/AGRICULTURE_2021_MANEB_P1.pdf" },
+  { id: "3", subject: "Agriculture", year: 2021, term: "MSCE", form: "Form 4", fileUrl: "/papers/AGRICULTURE_2021_MANEB_P2.pdf" },
+  { id: "4", subject: "Agriculture", year: 2003, term: "MSCE", form: "Form 4", fileUrl: "/papers/2003_AGRICULTURE_PAPER_II.pdf" },
+  { id: "5", subject: "Agriculture", year: 2020, term: "MSCE", form: "Form 4", fileUrl: "/papers/2020_MSCE_AGRICULTURE_I.pdf" },
+  { id: "6", subject: "Agriculture", year: 2021, term: "Mock", form: "Form 4", fileUrl: "/papers/2021_DEDZA_AGRICULTURE_MOCK.pdf" },
+  { id: "7", subject: "Business Studies", year: 2020, term: "MSCE", form: "Form 4", fileUrl: "/papers/2020_NKHOMA_BUSINESS_STUDIES_P1.pdf" },
+  { id: "8", subject: "Business Studies", year: 2022, term: "Mock", form: "Form 4", fileUrl: "/papers/2022_ALPHA_BUSINESS_P1_PRE_MOCK.pdf" },
+  { id: "9", subject: "Biology", year: 2025, term: "MSCE", form: "Form 4", fileUrl: "/papers/2025_BIOLOGY_PRACTICALS_QA.pdf" },
 ];
 
 export const announcements: Announcement[] = [
