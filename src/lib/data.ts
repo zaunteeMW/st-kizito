@@ -83,6 +83,16 @@ export const books: Book[] = [
   { id: "44", title: "Software Installation", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/SOFTWARE_INSTALLATION.pdf" },
   { id: "45", title: "Troubleshooting Computer Hardware", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/TROUBLESHOOTING_COMPUTER_HARDWARE.pdf" },
   { id: "46", title: "Using Desktop Publisher 2007", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/USING_DESKTOP_PUBLISHER_2007.pdf" },
+  { id: "47", title: "Microsoft Excel 2013 in Brief", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/MICROSOFT_EXCEL_2013_in_Brief.pdf" },
+  { id: "48", title: "Network Applications", author: "Various", category: "Computer Studies", form: "Form 4", available: true, cover: "💻", fileUrl: "/books/NETWORK_APPLICATIONS.pdf" },
+  { id: "49", title: "Using Database", author: "Various", category: "Computer Studies", form: "Form 3", available: true, cover: "💻", fileUrl: "/books/USING_DATABASE.pdf" },
+  { id: "50", title: "Using Microsoft Excel 2007", author: "Various", category: "Computer Studies", form: "Form 2", available: true, cover: "💻", fileUrl: "/books/USING_MICROSOFT_EXCEL_2007.pdf" },
+  { id: "51", title: "MSCE English Literature", author: "Various", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/MSCE_ENGLISH_LITERATURE.pdf" },
+  { id: "52", title: "MSCE English Grammar", author: "Various", category: "English", form: "Form 4", available: true, cover: "📗", fileUrl: "/books/MSCE_ENGLISH_GRAMMAR.pdf" },
+  { id: "53", title: "JC English Literature", author: "Various", category: "English", form: "Form 2", available: true, cover: "📗", fileUrl: "/books/JC_ENGLISH_LITERATURE.pdf" },
+  { id: "54", title: "JC English Grammar Form 1 & 2", author: "Various", category: "English", form: "Form 1", available: true, cover: "📗", fileUrl: "/books/JC_ENGLISH_GRAMMAR_FORM_1_2.pdf" },
+  { id: "55", title: "MSCE Geography Form 4", author: "Various", category: "Geography", form: "Form 4", available: true, cover: "🌍", fileUrl: "/books/MSCE_GEOGRAPHY_FORM_4.pdf" },
+  { id: "56", title: "MSCE Geography Form 3", author: "Various", category: "Geography", form: "Form 3", available: true, cover: "🌍", fileUrl: "/books/MSCE_GEOGRAPHY_FORM_3.pdf" },
 ];
 
 export const discussions: Discussion[] = [
