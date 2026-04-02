@@ -1,7 +1,7 @@
 import { useAuth } from "@/lib/auth";
 import { books, discussions, announcements, pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, MessageSquare, FileText, Megaphone } from "lucide-react";
+import { BookOpen, MessageSquare, FileText, Megaphone, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const stats = [
@@ -39,6 +39,27 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      <Card className="border-2">
+        <CardContent className="p-5">
+          <h3 className="font-serif text-lg font-semibold mb-4 flex items-center gap-2">
+            <Heart className="w-5 h-5 text-destructive fill-destructive" /> Most Loved Books
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {books.slice(0, 8).map(b => (
+              <div key={b.id} className="group p-3 rounded-xl bg-muted/40 hover:bg-muted/80 transition-colors text-center space-y-2">
+                <span className="text-3xl block">{b.cover}</span>
+                <p className="font-medium text-xs leading-tight line-clamp-2">{b.title}</p>
+                <p className="text-[10px] text-muted-foreground">{b.category}</p>
+                <div className="flex items-center justify-center gap-1 text-destructive">
+                  <Heart className="w-3 h-3 fill-destructive" />
+                  <span className="text-[10px] font-semibold">{Math.floor(Math.random() * 50 + 10)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="border-2">
