@@ -4,15 +4,22 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X
+  LogOut, Menu, X, Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 
-const navItems = [
+const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/groups", label: "Groups", icon: MessageSquare },
+  { path: "/past-papers", label: "Past Papers", icon: FileText },
+  { path: "/announcements", label: "Announcements", icon: Megaphone },
+];
+
+const staffNav = [
+  { path: "/", label: "Students", icon: Users },
+  { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
 ];
