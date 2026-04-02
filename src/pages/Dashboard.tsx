@@ -1,7 +1,7 @@
 import { useAuth } from "@/lib/auth";
 import { books, discussions, announcements, pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, MessageSquare, FileText, Megaphone } from "lucide-react";
+import { BookOpen, MessageSquare, FileText, Megaphone, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const stats = [
