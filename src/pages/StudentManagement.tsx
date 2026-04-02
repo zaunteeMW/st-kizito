@@ -41,7 +41,7 @@ export default function StudentManagement() {
   const [filterForm, setFilterForm] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StudentRecord | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<StudentForm>(emptyForm);
 
   const save = (updated: StudentRecord[]) => {
     setStudents(updated);
