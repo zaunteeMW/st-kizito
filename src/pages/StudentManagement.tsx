@@ -29,7 +29,8 @@ const initialStudents: StudentRecord[] = [
   { id: "5", name: "Joseph Kamanga", dob: "2010-09-30", form: "Form 1", gender: "Male", guardian: "Ruth Kamanga", phone: "0881234568", status: "inactive" },
 ];
 
-const emptyForm = { name: "", dob: "", form: "Form 1", gender: "Male", guardian: "", phone: "", status: "active" as const };
+type StudentForm = { name: string; dob: string; form: string; gender: string; guardian: string; phone: string; status: "active" | "inactive" };
+const emptyForm: StudentForm = { name: "", dob: "", form: "Form 1", gender: "Male", guardian: "", phone: "", status: "active" };
 
 export default function StudentManagement() {
   const [students, setStudents] = useState<StudentRecord[]>(() => {
