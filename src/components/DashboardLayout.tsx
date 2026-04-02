@@ -4,12 +4,12 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X
+  LogOut, Menu, X, Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 
-const navItems = [
+const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/groups", label: "Groups", icon: MessageSquare },
@@ -17,10 +17,20 @@ const navItems = [
   { path: "/announcements", label: "Announcements", icon: Megaphone },
 ];
 
+const staffNav = [
+  { path: "/", label: "Students", icon: Users },
+  { path: "/library", label: "Library", icon: BookOpen },
+  { path: "/past-papers", label: "Past Papers", icon: FileText },
+  { path: "/announcements", label: "Announcements", icon: Megaphone },
+];
+
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { student, logout } = useAuth();
+  const { student, staff, logout, isStaff } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navItems = isStaff ? staffNav : studentNav;
+  const displayName = isStaff ? staff?.username : student?.name;
+  const roleLabel = isStaff ? "Staff" : "Student";
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -58,12 +68,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         <div className="p-4 border-t">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center font-bold text-sm">
-              {student?.name.charAt(0).toUpperCase()}
+            <div className={cn("w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm", isStaff ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>
+              {displayName?.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{student?.name}</p>
-              <p className="text-xs text-muted-foreground">Student</p>
+              <p className="text-sm font-medium truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground">{roleLabel}</p>
             </div>
           </div>
           <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={logout}>

@@ -10,20 +10,22 @@ import Library from "./pages/Library";
 import Groups from "./pages/Groups";
 import PastPapers from "./pages/PastPapers";
 import Announcements from "./pages/Announcements";
+import StudentManagement from "./pages/StudentManagement";
 import DashboardLayout from "./components/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 function AppRoutes() {
-  const { student } = useAuth();
+  const { student, staff } = useAuth();
 
-  if (!student) return <Login />;
+  if (!student && !staff) return <Login />;
 
   return (
     <DashboardLayout>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={staff ? <StudentManagement /> : <Dashboard />} />
+        <Route path="/students" element={staff ? <StudentManagement /> : <Dashboard />} />
         <Route path="/library" element={<Library />} />
         <Route path="/groups" element={<Groups />} />
         <Route path="/past-papers" element={<PastPapers />} />
