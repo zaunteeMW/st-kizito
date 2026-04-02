@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, MessageCircle, Send, Plus, BookOpen, FileText, Download, X } from "lucide-react";
+import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 interface SharedResource {
@@ -20,6 +20,7 @@ export default function Groups() {
   const [groupResources, setGroupResources] = useState<Record<string, SharedResource[]>>({});
   const [resourceDialogOpen, setResourceDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [viewingResource, setViewingResource] = useState<SharedResource | null>(null);
 
   const active = discussions.find(d => d.id === activeGroup);
 
@@ -48,11 +49,17 @@ export default function Groups() {
     }));
     setResourceDialogOpen(false);
     setSearchTerm("");
+    // Auto-open the newly added resource
+    setViewingResource(resource);
     toast.success(`Added to ${active?.name}!`);
   };
 
   const removeResource = (index: number) => {
     if (!activeGroup) return;
+    const removed = (groupResources[activeGroup] || [])[index];
+    if (viewingResource && removed && removed.item.id === viewingResource.item.id && removed.type === viewingResource.type) {
+      setViewingResource(null);
+    }
     setGroupResources(prev => ({
       ...prev,
       [activeGroup]: (prev[activeGroup] || []).filter((_, i) => i !== index)
@@ -70,6 +77,12 @@ export default function Groups() {
   );
 
   const currentResources = activeGroup ? (groupResources[activeGroup] || []) : [];
+  const hasResources = currentResources.length > 0;
+
+  const getResourceLabel = (res: SharedResource) =>
+    res.type === "book"
+      ? (res.item as Book).title
+      : `${(res.item as PastPaper).subject} (${(res.item as PastPaper).year})`;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -101,162 +114,207 @@ export default function Groups() {
         </div>
       ) : (
         <div className="space-y-4">
-          <Button variant="ghost" onClick={() => setActiveGroup(null)}>← Back to Groups</Button>
-          <Card className="border-2">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-serif text-xl font-bold">{active.name}</h2>
-                  <p className="text-sm text-muted-foreground">{active.description}</p>
-                </div>
-                <Dialog open={resourceDialogOpen} onOpenChange={setResourceDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="gap-2">
-                      <Plus className="w-4 h-4" /> Add Resource
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
-                    <DialogHeader>
-                      <DialogTitle>Add Book or Past Paper</DialogTitle>
-                    </DialogHeader>
-                    <Input
-                      placeholder="Search resources..."
-                      value={searchTerm}
-                      onChange={e => setSearchTerm(e.target.value)}
-                      className="mb-2"
-                    />
-                    <Tabs defaultValue="books" className="flex-1 overflow-hidden flex flex-col">
-                      <TabsList className="w-full">
-                        <TabsTrigger value="books" className="flex-1">Books</TabsTrigger>
-                        <TabsTrigger value="papers" className="flex-1">Past Papers</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="books" className="overflow-y-auto flex-1 space-y-2 pr-1">
-                        {filteredBooks.map(book => (
-                          <div
-                            key={book.id}
-                            className="flex items-center justify-between p-2.5 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => addResource({ type: "book", item: book })}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className="text-xl shrink-0">{book.cover}</span>
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium truncate">{book.title}</p>
-                                <p className="text-xs text-muted-foreground">{book.category} · {book.form}</p>
-                              </div>
-                            </div>
-                            <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => { setActiveGroup(null); setViewingResource(null); }}>
+              <ChevronLeft className="w-4 h-4 mr-1" /> Back to Groups
+            </Button>
+            <Dialog open={resourceDialogOpen} onOpenChange={setResourceDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Plus className="w-4 h-4" /> Add Resource
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
+                <DialogHeader>
+                  <DialogTitle>Add Book or Past Paper</DialogTitle>
+                </DialogHeader>
+                <Input
+                  placeholder="Search resources..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="mb-2"
+                />
+                <Tabs defaultValue="books" className="flex-1 overflow-hidden flex flex-col">
+                  <TabsList className="w-full">
+                    <TabsTrigger value="books" className="flex-1">Books</TabsTrigger>
+                    <TabsTrigger value="papers" className="flex-1">Past Papers</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="books" className="overflow-y-auto flex-1 space-y-2 pr-1">
+                    {filteredBooks.map(book => (
+                      <div
+                        key={book.id}
+                        className="flex items-center justify-between p-2.5 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => addResource({ type: "book", item: book })}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-xl shrink-0">{book.cover}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">{book.title}</p>
+                            <p className="text-xs text-muted-foreground">{book.category} · {book.form}</p>
                           </div>
-                        ))}
-                        {filteredBooks.length === 0 && (
-                          <p className="text-sm text-muted-foreground text-center py-4">No books found.</p>
-                        )}
-                      </TabsContent>
-                      <TabsContent value="papers" className="overflow-y-auto flex-1 space-y-2 pr-1">
-                        {filteredPapers.map(paper => (
-                          <div
-                            key={paper.id}
-                            className="flex items-center justify-between p-2.5 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => addResource({ type: "paper", item: paper })}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium truncate">{paper.subject} ({paper.year})</p>
-                                <p className="text-xs text-muted-foreground">{paper.form} · {paper.term}</p>
-                              </div>
-                            </div>
-                            <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
-                          </div>
-                        ))}
-                        {filteredPapers.length === 0 && (
-                          <p className="text-sm text-muted-foreground text-center py-4">No past papers found.</p>
-                        )}
-                      </TabsContent>
-                    </Tabs>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              {/* Shared Resources */}
-              {currentResources.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">Shared Resources</p>
-                  <div className="flex flex-wrap gap-2">
-                    {currentResources.map((res, i) => (
-                      <div key={i} className="flex items-center gap-2 bg-muted/50 border rounded-lg px-3 py-2 text-sm">
-                        {res.type === "book" ? (
-                          <>
-                            <span className="text-base">{(res.item as Book).cover}</span>
-                            <span className="truncate max-w-[150px]">{(res.item as Book).title}</span>
-                          </>
-                        ) : (
-                          <>
-                            <FileText className="w-4 h-4 text-muted-foreground" />
-                            <span className="truncate max-w-[150px]">{(res.item as PastPaper).subject} ({(res.item as PastPaper).year})</span>
-                          </>
-                        )}
-                        <div className="flex items-center gap-1 ml-1">
-                          {res.item.fileUrl && (
-                            <>
-                              <button
-                                onClick={() => window.open(res.item.fileUrl!, "_blank")}
-                                className="text-muted-foreground hover:text-foreground"
-                                title="Read"
-                              >
-                                <BookOpen className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  const link = document.createElement("a");
-                                  link.href = res.item.fileUrl!;
-                                  link.download = res.item.fileUrl!.split("/").pop() || "file.pdf";
-                                  link.click();
-                                }}
-                                className="text-muted-foreground hover:text-foreground"
-                                title="Download"
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          )}
-                          <button
-                            onClick={() => removeResource(i)}
-                            className="text-muted-foreground hover:text-destructive"
-                            title="Remove"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
                         </div>
+                        <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
                       </div>
                     ))}
+                    {filteredBooks.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4">No books found.</p>
+                    )}
+                  </TabsContent>
+                  <TabsContent value="papers" className="overflow-y-auto flex-1 space-y-2 pr-1">
+                    {filteredPapers.map(paper => (
+                      <div
+                        key={paper.id}
+                        className="flex items-center justify-between p-2.5 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => addResource({ type: "paper", item: paper })}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">{paper.subject} ({paper.year})</p>
+                            <p className="text-xs text-muted-foreground">{paper.form} · {paper.term}</p>
+                          </div>
+                        </div>
+                        <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
+                      </div>
+                    ))}
+                    {filteredPapers.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4">No past papers found.</p>
+                    )}
+                  </TabsContent>
+                </Tabs>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Group header */}
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-xl ${active.color} text-primary-foreground flex items-center justify-center shrink-0`}>
+              <MessageCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-serif text-lg font-bold">{active.name}</h2>
+              <p className="text-xs text-muted-foreground">{active.description}</p>
+            </div>
+          </div>
+
+          {/* Resource tabs - clickable list of shared resources */}
+          {hasResources && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {currentResources.map((res, i) => {
+                const isActive = viewingResource?.item.id === res.item.id && viewingResource?.type === res.type;
+                return (
+                  <div
+                    key={i}
+                    className={`flex items-center gap-2 border rounded-lg px-3 py-1.5 text-sm cursor-pointer transition-colors shrink-0 ${
+                      isActive ? "bg-primary/10 border-primary" : "bg-muted/50 hover:bg-muted"
+                    }`}
+                    onClick={() => setViewingResource(isActive ? null : res)}
+                  >
+                    {res.type === "book" ? (
+                      <span className="text-base">{(res.item as Book).cover}</span>
+                    ) : (
+                      <FileText className="w-4 h-4 text-muted-foreground" />
+                    )}
+                    <span className="truncate max-w-[120px]">{getResourceLabel(res)}</span>
+                    <div className="flex items-center gap-1 ml-1">
+                      {res.item.fileUrl && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const link = document.createElement("a");
+                            link.href = res.item.fileUrl!;
+                            link.download = res.item.fileUrl!.split("/").pop() || "file.pdf";
+                            link.click();
+                          }}
+                          className="text-muted-foreground hover:text-foreground"
+                          title="Download"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); removeResource(i); }}
+                        className="text-muted-foreground hover:text-destructive"
+                        title="Remove"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Split view: Resource viewer on top, conversation below */}
+          <div className="flex flex-col gap-3">
+            {/* Embedded PDF/resource viewer */}
+            {viewingResource && viewingResource.item.fileUrl && (
+              <Card className="border-2 overflow-hidden">
+                <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b">
+                  <div className="flex items-center gap-2 text-sm font-medium min-w-0">
+                    <Eye className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className="truncate">{getResourceLabel(viewingResource)}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const link = document.createElement("a");
+                        link.href = viewingResource.item.fileUrl!;
+                        link.download = viewingResource.item.fileUrl!.split("/").pop() || "file.pdf";
+                        link.click();
+                      }}
+                    >
+                      <Download className="w-3.5 h-3.5 mr-1" /> Download
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0"
+                      onClick={() => setViewingResource(null)}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
-              )}
-
-              <div className="mt-4 border rounded-lg h-64 overflow-y-auto p-3 bg-muted/30 space-y-2">
-                <p className="text-sm text-muted-foreground text-center py-8">Welcome to {active.name}! Start the conversation.</p>
-                {(messages[activeGroup!] || []).map((m, i) => (
-                  <div key={i} className="bg-card border rounded-lg p-2.5 max-w-[80%] ml-auto">
-                    <p className="text-sm">{m.text}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{m.time}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex gap-2 mt-3">
-                <Input
-                  placeholder="Type your message..."
-                  value={message}
-                  onChange={e => setMessage(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && sendMessage()}
-                  className="h-11"
+                <iframe
+                  src={viewingResource.item.fileUrl}
+                  className="w-full h-[40vh] bg-background"
+                  title={getResourceLabel(viewingResource)}
                 />
-                <Button onClick={sendMessage} size="icon" className="h-11 w-11 shrink-0">
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </Card>
+            )}
+
+            {/* Conversation area */}
+            <Card className="border-2">
+              <CardContent className="p-4">
+                <div className={`border rounded-lg overflow-y-auto p-3 bg-muted/30 space-y-2 ${viewingResource ? "h-32" : "h-64"}`}>
+                  <p className="text-sm text-muted-foreground text-center py-4">Welcome to {active.name}! Start the conversation.</p>
+                  {(messages[activeGroup!] || []).map((m, i) => (
+                    <div key={i} className="bg-card border rounded-lg p-2.5 max-w-[80%] ml-auto">
+                      <p className="text-sm">{m.text}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{m.time}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <Input
+                    placeholder="Type your message..."
+                    value={message}
+                    onChange={e => setMessage(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && sendMessage()}
+                    className="h-11"
+                  />
+                  <Button onClick={sendMessage} size="icon" className="h-11 w-11 shrink-0">
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
     </div>
