@@ -25,9 +25,12 @@ const staffNav = [
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { student, logout } = useAuth();
+  const { student, staff, logout, isStaff } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navItems = isStaff ? staffNav : studentNav;
+  const displayName = isStaff ? staff?.username : student?.name;
+  const roleLabel = isStaff ? "Staff" : "Student";
 
   return (
     <div className="min-h-screen bg-background flex">
