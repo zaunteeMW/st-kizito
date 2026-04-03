@@ -11,6 +11,7 @@ import Groups from "./pages/Groups";
 import PastPapers from "./pages/PastPapers";
 import Announcements from "./pages/Announcements";
 import StudentManagement from "./pages/StudentManagement";
+import ActivityStats from "./pages/ActivityStats";
 import DashboardLayout from "./components/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
