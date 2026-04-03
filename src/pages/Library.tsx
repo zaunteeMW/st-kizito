@@ -1,18 +1,32 @@
 import { useState } from "react";
-import { books } from "@/lib/data";
+import { getBooks, saveBooks } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
+import { Book } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, BookOpen, Download } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Search, BookOpen, Download, Plus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+type BookForm = { title: string; author: string; category: string; form: string; cover: string; fileUrl: string };
+const emptyForm: BookForm = { title: "", author: "", category: "", form: "Form 1", cover: "📘", fileUrl: "" };
+
 export default function Library() {
+  const { isStaff } = useAuth();
+  const [books, setBooksState] = useState<Book[]>(getBooks);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState("all");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Book | null>(null);
+  const [bookForm, setBookForm] = useState<BookForm>(emptyForm);
 
-  const forms = [...new Set(books.map(b => b.form))];
+  const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
+
+  const forms = [...new Set(books.map(b => b.form))].sort();
 
   const filtered = books.filter(b =>
     (form === "all" || b.form === form) &&
@@ -29,28 +43,98 @@ export default function Library() {
 
   const sortedForms = Object.keys(groupedByForm).sort();
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookForm.title.trim() || !bookForm.author.trim()) {
+      toast.error("Title and author are required"); return;
+    }
+    if (editing) {
+      persist(books.map(b => b.id === editing.id ? { ...b, ...bookForm, available: true } : b));
+      toast.success("Book updated");
+    } else {
+      const newBook: Book = { ...bookForm, id: Date.now().toString(), available: true };
+      persist([...books, newBook]);
+      toast.success("Book added");
+    }
+    setDialogOpen(false); setEditing(null); setBookForm(emptyForm);
+  };
+
+  const handleEdit = (book: Book) => {
+    setEditing(book);
+    setBookForm({ title: book.title, author: book.author, category: book.category, form: book.form, cover: book.cover, fileUrl: book.fileUrl || "" });
+    setDialogOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    persist(books.filter(b => b.id !== id));
+    toast.success("Book removed");
+  };
+
   return (
     <div className="space-y-6 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold">School Library</h1>
-        <p className="text-muted-foreground mt-1">Browse, read, and download books for your studies.</p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">School Library</h1>
+          <p className="text-muted-foreground mt-1">Browse, read, and download books for your studies.</p>
+        </div>
+        {isStaff && (
+          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditing(null); setBookForm(emptyForm); } }}>
+            <DialogTrigger asChild>
+              <Button className="gap-2"><Plus className="w-4 h-4" /> Add Book</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader><DialogTitle>{editing ? "Edit Book" : "Add New Book"}</DialogTitle></DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Title *</Label>
+                  <Input value={bookForm.title} onChange={e => setBookForm({ ...bookForm, title: e.target.value })} placeholder="Book title" required />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Author *</Label>
+                    <Input value={bookForm.author} onChange={e => setBookForm({ ...bookForm, author: e.target.value })} placeholder="Author name" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Category</Label>
+                    <Input value={bookForm.category} onChange={e => setBookForm({ ...bookForm, category: e.target.value })} placeholder="e.g. Mathematics" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Form</Label>
+                    <Select value={bookForm.form} onValueChange={v => setBookForm({ ...bookForm, form: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {["Form 1", "Form 2", "Form 3", "Form 4"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cover Emoji</Label>
+                    <Input value={bookForm.cover} onChange={e => setBookForm({ ...bookForm, cover: e.target.value })} placeholder="📘" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>PDF URL (optional)</Label>
+                  <Input value={bookForm.fileUrl} onChange={e => setBookForm({ ...bookForm, fileUrl: e.target.value })} placeholder="/books/filename.pdf" />
+                </div>
+                <Button type="submit" className="w-full">{editing ? "Update Book" : "Add Book"}</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
         <div className="relative max-w-md flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search books by title, author, or category..."
-            className="pl-10 h-11"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <Input placeholder="Search books..." className="pl-10 h-11" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={form} onValueChange={setForm}>
           <SelectTrigger className="w-36"><SelectValue placeholder="Form" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Forms</SelectItem>
-            {forms.sort().map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+            {forms.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -86,6 +170,16 @@ export default function Library() {
                       <Download className="w-3 h-3" /> Download
                     </Button>
                   </div>
+                  {isStaff && (
+                    <div className="flex gap-1 pt-1 border-t">
+                      <Button variant="ghost" size="sm" className="flex-1 text-xs h-7 gap-1" onClick={() => handleEdit(book)}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button variant="ghost" size="sm" className="flex-1 text-xs h-7 gap-1 text-destructive" onClick={() => handleDelete(book.id)}>
+                        <Trash2 className="w-3 h-3" /> Delete
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
