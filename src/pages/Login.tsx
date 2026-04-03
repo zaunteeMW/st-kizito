@@ -55,6 +55,7 @@ const Login = () => {
                 <Label htmlFor="dob">Date of Birth</Label>
                 <Input id="dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} required className="h-12" />
               </div>
+              {error && <p className="text-sm text-destructive text-center">{error}</p>}
               <Button type="submit" className="w-full h-12 text-base font-semibold" size="lg">
                 Sign In
               </Button>
