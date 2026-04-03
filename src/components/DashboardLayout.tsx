@@ -24,6 +24,7 @@ const staffNav = [
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/activity", label: "Activity", icon: BarChart3 },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
