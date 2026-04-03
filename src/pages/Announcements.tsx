@@ -32,6 +32,13 @@ export default function Announcements() {
 
   const persist = (updated: Announcement[]) => { setItems(updated); saveAnnouncements(updated); };
 
+  // Mark announcements as read for students
+  useEffect(() => {
+    if (student && items.length > 0) {
+      setLastSeenAnnouncementId(student.name, items[0].id);
+    }
+  }, [student, items]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!annForm.title.trim() || !annForm.content.trim()) { toast.error("Title and content are required"); return; }
