@@ -83,6 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("staff");
   };
 
+  useEffect(() => {
+    if (student) logStudentAccess(student.name);
+  }, [student]);
+
   return (
     <AuthContext.Provider value={{ student, staff, login, staffLogin, logout, isStaff: !!staff }}>
       {children}
