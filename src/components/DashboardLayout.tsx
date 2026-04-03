@@ -35,6 +35,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const displayName = isStaff ? staff?.username : student?.name;
   const roleLabel = isStaff ? "Staff" : "Student";
 
+  const unreadCount = useMemo(() => {
+    if (!student) return 0;
+    const anns = getAnnouncements();
+    return getUnreadAnnouncementCount(student.name, anns);
+  }, [student, location.pathname]);
+
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
