@@ -13,7 +13,7 @@ export interface Staff {
 interface AuthContextType {
   student: Student | null;
   staff: Staff | null;
-  login: (name: string, dob: string) => void;
+  login: (name: string, dob: string) => boolean;
   staffLogin: (username: string, password: string) => boolean;
   logout: () => void;
   isStaff: boolean;
@@ -38,12 +38,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = (name: string, dob: string) => {
-    const s = { name, dob };
+  const login = (name: string, dob: string): boolean => {
+    // Validate against registered students
+    const saved = localStorage.getItem("staff_students");
+    const registeredStudents: { name: string; dob: string; status: string }[] = saved ? JSON.parse(saved) : [
+      { name: "John Banda", dob: "2010-03-15", status: "active" },
+      { name: "Grace Phiri", dob: "2009-07-22", status: "active" },
+      { name: "James Mwale", dob: "2008-11-05", status: "active" },
+      { name: "Mercy Chirwa", dob: "2008-01-18", status: "active" },
+      { name: "Joseph Kamanga", dob: "2010-09-30", status: "inactive" },
+    ];
+    const match = registeredStudents.find(
+      (s) => s.name.toLowerCase() === name.toLowerCase() && s.dob === dob && s.status === "active"
+    );
+    if (!match) return false;
+    const s = { name: match.name, dob };
     setStudent(s);
     setStaff(null);
     localStorage.setItem("student", JSON.stringify(s));
     localStorage.removeItem("staff");
+    return true;
   };
 
   const staffLogin = (username: string, password: string): boolean => {

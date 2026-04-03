@@ -14,10 +14,16 @@ const Login = () => {
   const [showStaff, setShowStaff] = useState(false);
   const { login } = useAuth();
 
+  const [error, setError] = useState("");
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     if (name.trim() && dob) {
-      login(name.trim(), dob);
+      const success = login(name.trim(), dob);
+      if (!success) {
+        setError("Student not found. Please check your name and date of birth, or contact staff.");
+      }
     }
   };
 
@@ -49,6 +55,7 @@ const Login = () => {
                 <Label htmlFor="dob">Date of Birth</Label>
                 <Input id="dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} required className="h-12" />
               </div>
+              {error && <p className="text-sm text-destructive text-center">{error}</p>}
               <Button type="submit" className="w-full h-12 text-base font-semibold" size="lg">
                 Sign In
               </Button>
