@@ -1,13 +1,15 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X, Users
+  LogOut, Menu, X, Users, BarChart3
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
+import { getAnnouncements } from "@/lib/store";
+import { getUnreadAnnouncementCount } from "@/lib/activity";
 
 const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
