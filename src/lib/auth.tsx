@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { logStudentAccess } from "./activity";
 
 export interface Student {
   name: string;
@@ -81,6 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("student");
     localStorage.removeItem("staff");
   };
+
+  useEffect(() => {
+    if (student) logStudentAccess(student.name);
+  }, [student]);
 
   return (
     <AuthContext.Provider value={{ student, staff, login, staffLogin, logout, isStaff: !!staff }}>

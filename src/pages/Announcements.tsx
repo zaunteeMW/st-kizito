@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getAnnouncements, saveAnnouncements } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Announcement } from "@/lib/data";
+import { setLastSeenAnnouncementId } from "@/lib/activity";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,13 +24,20 @@ type AnnForm = { title: string; content: string; priority: "high" | "medium" | "
 const emptyForm: AnnForm = { title: "", content: "", priority: "medium", author: "" };
 
 export default function Announcements() {
-  const { isStaff, staff } = useAuth();
+  const { isStaff, staff, student } = useAuth();
   const [items, setItems] = useState<Announcement[]>(getAnnouncements);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [annForm, setAnnForm] = useState<AnnForm>(emptyForm);
 
   const persist = (updated: Announcement[]) => { setItems(updated); saveAnnouncements(updated); };
+
+  // Mark announcements as read for students
+  useEffect(() => {
+    if (student && items.length > 0) {
+      setLastSeenAnnouncementId(student.name, items[0].id);
+    }
+  }, [student, items]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

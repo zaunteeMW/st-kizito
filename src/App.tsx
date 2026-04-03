@@ -11,6 +11,7 @@ import Groups from "./pages/Groups";
 import PastPapers from "./pages/PastPapers";
 import Announcements from "./pages/Announcements";
 import StudentManagement from "./pages/StudentManagement";
+import ActivityStats from "./pages/ActivityStats";
 import DashboardLayout from "./components/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
@@ -30,6 +31,7 @@ function AppRoutes() {
         <Route path="/groups" element={<Groups />} />
         <Route path="/past-papers" element={<PastPapers />} />
         <Route path="/announcements" element={<Announcements />} />
+        <Route path="/activity" element={staff ? <ActivityStats /> : <Dashboard />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </DashboardLayout>

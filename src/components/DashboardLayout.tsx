@@ -1,13 +1,15 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X, Users
+  LogOut, Menu, X, Users, BarChart3
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
+import { getAnnouncements } from "@/lib/store";
+import { getUnreadAnnouncementCount } from "@/lib/activity";
 
 const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
@@ -22,6 +24,7 @@ const staffNav = [
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/activity", label: "Activity", icon: BarChart3 },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -31,6 +34,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const navItems = isStaff ? staffNav : studentNav;
   const displayName = isStaff ? staff?.username : student?.name;
   const roleLabel = isStaff ? "Staff" : "Student";
+
+  const unreadCount = useMemo(() => {
+    if (!student) return 0;
+    const anns = getAnnouncements();
+    return getUnreadAnnouncementCount(student.name, anns);
+  }, [student, location.pathname]);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -62,6 +71,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             >
               <Icon className="w-4 h-4" />
               {label}
+              {label === "Announcements" && !isStaff && unreadCount > 0 && (
+                <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
           ))}
         </nav>
