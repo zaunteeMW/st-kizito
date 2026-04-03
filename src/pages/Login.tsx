@@ -14,10 +14,16 @@ const Login = () => {
   const [showStaff, setShowStaff] = useState(false);
   const { login } = useAuth();
 
+  const [error, setError] = useState("");
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     if (name.trim() && dob) {
-      login(name.trim(), dob);
+      const success = login(name.trim(), dob);
+      if (!success) {
+        setError("Student not found. Please check your name and date of birth, or contact staff.");
+      }
     }
   };
 

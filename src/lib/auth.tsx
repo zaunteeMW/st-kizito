@@ -13,7 +13,7 @@ export interface Staff {
 interface AuthContextType {
   student: Student | null;
   staff: Staff | null;
-  login: (name: string, dob: string) => void;
+  login: (name: string, dob: string) => boolean;
   staffLogin: (username: string, password: string) => boolean;
   logout: () => void;
   isStaff: boolean;
