@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getAnnouncements, saveAnnouncements } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Announcement } from "@/lib/data";
+import { setLastSeenAnnouncementId } from "@/lib/activity";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
