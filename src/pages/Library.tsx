@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Book } from "@/lib/data";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Search, BookOpen, Download, Plus, Pencil, Trash2 } from "lucide-react";
+import { Search, BookOpen, Download, Plus, Pencil, Trash2, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 type BookForm = { title: string; author: string; category: string; form: string; cover: string; fileUrl: string };
@@ -23,6 +23,8 @@ export default function Library() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Book | null>(null);
   const [bookForm, setBookForm] = useState<BookForm>(emptyForm);
+  const [fileName, setFileName] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
 
@@ -43,10 +45,34 @@ export default function Library() {
 
   const sortedForms = Object.keys(groupedByForm).sort();
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      toast.error("Only PDF files are allowed");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("File must be under 10 MB");
+      e.target.value = "";
+      return;
+    }
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setBookForm(prev => ({ ...prev, fileUrl: reader.result as string }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookForm.title.trim() || !bookForm.author.trim()) {
       toast.error("Title and author are required"); return;
+    }
+    if (!bookForm.fileUrl && !editing) {
+      toast.error("A PDF file is required"); return;
     }
     if (editing) {
       persist(books.map(b => b.id === editing.id ? { ...b, ...bookForm, available: true } : b));
@@ -56,12 +82,21 @@ export default function Library() {
       persist([...books, newBook]);
       toast.success("Book added");
     }
-    setDialogOpen(false); setEditing(null); setBookForm(emptyForm);
+    resetDialog();
+  };
+
+  const resetDialog = () => {
+    setDialogOpen(false);
+    setEditing(null);
+    setBookForm(emptyForm);
+    setFileName("");
+    if (fileRef.current) fileRef.current.value = "";
   };
 
   const handleEdit = (book: Book) => {
     setEditing(book);
     setBookForm({ title: book.title, author: book.author, category: book.category, form: book.form, cover: book.cover, fileUrl: book.fileUrl || "" });
+    setFileName(book.fileUrl ? "Current file attached" : "");
     setDialogOpen(true);
   };
 
@@ -78,13 +113,41 @@ export default function Library() {
           <p className="text-muted-foreground mt-1">Browse, read, and download books for your studies.</p>
         </div>
         {isStaff && (
-          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditing(null); setBookForm(emptyForm); } }}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetDialog(); else setDialogOpen(true); }}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="w-4 h-4" /> Add Book</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader><DialogTitle>{editing ? "Edit Book" : "Add New Book"}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* PDF Upload */}
+                <div className="space-y-2">
+                  <Label>PDF File {!editing && "*"}</Label>
+                  <div
+                    className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
+                    {fileName ? (
+                      <div className="flex items-center justify-center gap-2 text-sm text-foreground">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="truncate max-w-[200px]">{fileName}</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">Click to upload PDF</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <Label>Title *</Label>
                   <Input value={bookForm.title} onChange={e => setBookForm({ ...bookForm, title: e.target.value })} placeholder="Book title" required />
@@ -113,10 +176,6 @@ export default function Library() {
                     <Label>Cover Emoji</Label>
                     <Input value={bookForm.cover} onChange={e => setBookForm({ ...bookForm, cover: e.target.value })} placeholder="📘" />
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>PDF URL (optional)</Label>
-                  <Input value={bookForm.fileUrl} onChange={e => setBookForm({ ...bookForm, fileUrl: e.target.value })} placeholder="/books/filename.pdf" />
                 </div>
                 <Button type="submit" className="w-full">{editing ? "Update Book" : "Add Book"}</Button>
               </form>
@@ -163,7 +222,7 @@ export default function Library() {
                       if (book.fileUrl) {
                         const a = document.createElement("a");
                         a.href = book.fileUrl;
-                        a.download = book.fileUrl.split("/").pop() || "book.pdf";
+                        a.download = book.fileUrl.startsWith("data:") ? `${book.title}.pdf` : (book.fileUrl.split("/").pop() || "book.pdf");
                         a.click();
                       } else toast.info("PDF not yet available.");
                     }}>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { getPapers, savePapers } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { PastPaper } from "@/lib/data";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FileText, Download, BookOpen, Plus, Pencil, Trash2 } from "lucide-react";
+import { FileText, Download, BookOpen, Plus, Pencil, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 type PaperForm = { subject: string; year: string; term: string; form: string; fileUrl: string };
@@ -22,6 +22,8 @@ export default function PastPapers() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<PastPaper | null>(null);
   const [paperForm, setPaperForm] = useState<PaperForm>(emptyForm);
+  const [fileName, setFileName] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const persist = (updated: PastPaper[]) => { setPapersState(updated); savePapers(updated); };
 
@@ -33,9 +35,39 @@ export default function PastPapers() {
     (form === "all" || p.form === form)
   );
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      toast.error("Only PDF files are allowed");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("File must be under 10 MB");
+      e.target.value = "";
+      return;
+    }
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPaperForm(prev => ({ ...prev, fileUrl: reader.result as string }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const resetDialog = () => {
+    setDialogOpen(false);
+    setEditing(null);
+    setPaperForm(emptyForm);
+    setFileName("");
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!paperForm.subject.trim()) { toast.error("Subject is required"); return; }
+    if (!paperForm.fileUrl && !editing) { toast.error("A PDF file is required"); return; }
     if (editing) {
       persist(papers.map(p => p.id === editing.id ? { ...p, subject: paperForm.subject, year: parseInt(paperForm.year), term: paperForm.term, form: paperForm.form, fileUrl: paperForm.fileUrl || undefined } : p));
       toast.success("Paper updated");
@@ -44,12 +76,13 @@ export default function PastPapers() {
       persist([...papers, newPaper]);
       toast.success("Paper added");
     }
-    setDialogOpen(false); setEditing(null); setPaperForm(emptyForm);
+    resetDialog();
   };
 
   const handleEdit = (paper: PastPaper) => {
     setEditing(paper);
     setPaperForm({ subject: paper.subject, year: paper.year.toString(), term: paper.term, form: paper.form, fileUrl: paper.fileUrl || "" });
+    setFileName(paper.fileUrl ? "Current file attached" : "");
     setDialogOpen(true);
   };
 
@@ -63,13 +96,41 @@ export default function PastPapers() {
           <p className="text-muted-foreground mt-1">Access previous examination papers for revision.</p>
         </div>
         {isStaff && (
-          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditing(null); setPaperForm(emptyForm); } }}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetDialog(); else setDialogOpen(true); }}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="w-4 h-4" /> Add Paper</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader><DialogTitle>{editing ? "Edit Paper" : "Add New Paper"}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* PDF Upload */}
+                <div className="space-y-2">
+                  <Label>PDF File {!editing && "*"}</Label>
+                  <div
+                    className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
+                    {fileName ? (
+                      <div className="flex items-center justify-center gap-2 text-sm text-foreground">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="truncate max-w-[200px]">{fileName}</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">Click to upload PDF</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <Label>Subject *</Label>
                   <Input value={paperForm.subject} onChange={e => setPaperForm({ ...paperForm, subject: e.target.value })} placeholder="e.g. Mathematics" required />
@@ -97,10 +158,6 @@ export default function PastPapers() {
                       </SelectContent>
                     </Select>
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>PDF URL (optional)</Label>
-                  <Input value={paperForm.fileUrl} onChange={e => setPaperForm({ ...paperForm, fileUrl: e.target.value })} placeholder="/papers/filename.pdf" />
                 </div>
                 <Button type="submit" className="w-full">{editing ? "Update Paper" : "Add Paper"}</Button>
               </form>
@@ -148,7 +205,7 @@ export default function PastPapers() {
                   if (paper.fileUrl) {
                     const link = document.createElement("a");
                     link.href = paper.fileUrl;
-                    link.download = `${paper.subject}_${paper.year}_${paper.term}.pdf`;
+                    link.download = paper.fileUrl.startsWith("data:") ? `${paper.subject}_${paper.year}_${paper.term}.pdf` : `${paper.subject}_${paper.year}_${paper.term}.pdf`;
                     link.click();
                   } else toast.info("Download will be available soon!");
                 }}>
