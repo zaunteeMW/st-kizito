@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X, Users, BarChart3
+  LogOut, Menu, X, Users, BarChart3, Play
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
@@ -17,6 +17,7 @@ const studentNav = [
   { path: "/groups", label: "Groups", icon: MessageSquare },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/tutorials", label: "Tutorials", icon: Play },
 ];
 
 const staffNav = [
