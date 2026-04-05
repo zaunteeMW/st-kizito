@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
+import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Book } from "@/lib/data";
