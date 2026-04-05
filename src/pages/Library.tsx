@@ -46,7 +46,7 @@ export default function Library() {
 
   const sortedForms = Object.keys(groupedByForm).sort();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== "application/pdf") {
@@ -61,11 +61,26 @@ export default function Library() {
     }
     setFileName(file.name);
     const reader = new FileReader();
-    reader.onload = () => {
-      setBookForm(prev => ({ ...prev, fileUrl: reader.result as string }));
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
+
+      // Auto-fill from PDF metadata + filename
+      const filenameHints = parseFilenameHints(file.name);
+      const pdfMeta = await extractPdfMetadata(dataUrl);
+
+      setBookForm(prev => ({
+        ...prev,
+        fileUrl: dataUrl,
+        title: prev.title || pdfMeta.title || filenameHints.title || "",
+        author: prev.author || pdfMeta.author || "",
+        category: prev.category || pdfMeta.subject || filenameHints.subject || "",
+        form: filenameHints.form || prev.form,
+      }));
+      toast.success("Details auto-filled from PDF");
     };
     reader.readAsDataURL(file);
-  };
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

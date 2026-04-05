@@ -36,7 +36,7 @@ export default function PastPapers() {
     (form === "all" || p.form === form)
   );
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== "application/pdf") {
@@ -51,11 +51,26 @@ export default function PastPapers() {
     }
     setFileName(file.name);
     const reader = new FileReader();
-    reader.onload = () => {
-      setPaperForm(prev => ({ ...prev, fileUrl: reader.result as string }));
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      setPaperForm(prev => ({ ...prev, fileUrl: dataUrl }));
+
+      // Auto-fill from PDF metadata + filename
+      const filenameHints = parseFilenameHints(file.name);
+      const pdfMeta = await extractPdfMetadata(dataUrl);
+
+      setPaperForm(prev => ({
+        ...prev,
+        fileUrl: dataUrl,
+        subject: prev.subject || pdfMeta.subject || pdfMeta.title || filenameHints.subject || "",
+        year: filenameHints.year || prev.year,
+        form: filenameHints.form || prev.form,
+        term: filenameHints.term || prev.term,
+      }));
+      toast.success("Details auto-filled from PDF");
     };
     reader.readAsDataURL(file);
-  };
+  }, []);
 
   const resetDialog = () => {
     setDialogOpen(false);
