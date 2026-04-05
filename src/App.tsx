@@ -32,6 +32,7 @@ function AppRoutes() {
         <Route path="/groups" element={<Groups />} />
         <Route path="/past-papers" element={<PastPapers />} />
         <Route path="/announcements" element={<Announcements />} />
+        <Route path="/tutorials" element={<Tutorials />} />
         <Route path="/activity" element={staff ? <ActivityStats /> : <Dashboard />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

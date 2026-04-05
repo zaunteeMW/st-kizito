@@ -17,6 +17,7 @@ const studentNav = [
   { path: "/groups", label: "Groups", icon: MessageSquare },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/tutorials", label: "Tutorials", icon: Play },
 ];
 
 const staffNav = [
