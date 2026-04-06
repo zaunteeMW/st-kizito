@@ -1,7 +1,7 @@
 const LAST_SEEN_SCHEDULE_KEY = "online_class_last_seen_schedule";
 const LAST_SEEN_CHAT_KEY = "online_class_last_seen_chat";
 
-function getScheduledClasses(): { id: string; createdAt: string }[] {
+function getScheduledClasses(): { id: string; createdAt: string; form: string }[] {
   const saved = localStorage.getItem("scheduled_classes");
   return saved ? JSON.parse(saved) : [];
 }
