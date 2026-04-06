@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
+import { markOnlineClassSeen } from "@/lib/online-class-notifications";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -440,6 +441,13 @@ function ChatTab() {
 
 // ─── Main Page ───
 export default function OnlineClass() {
+  const { student, staff, isStaff } = useAuth();
+
+  useEffect(() => {
+    const name = isStaff ? staff?.username : student?.name;
+    if (name) markOnlineClassSeen(name);
+  });
+
   return (
     <div className="space-y-6">
       <div>

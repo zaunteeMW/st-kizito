@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 import { getAnnouncements } from "@/lib/store";
 import { getUnreadAnnouncementCount } from "@/lib/activity";
+import { getOnlineClassNotificationCount } from "@/lib/online-class-notifications";
 
 const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
@@ -26,6 +27,7 @@ const staffNav = [
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/online-class", label: "Online Class", icon: Video },
   { path: "/activity", label: "Activity", icon: BarChart3 },
 ];
 
@@ -42,6 +44,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     const anns = getAnnouncements();
     return getUnreadAnnouncementCount(student.name, anns);
   }, [student, location.pathname]);
+
+  const onlineClassCount = useMemo(() => {
+    const name = isStaff ? staff?.username : student?.name;
+    if (!name) return 0;
+    return getOnlineClassNotificationCount(name);
+  }, [student, staff, isStaff, location.pathname]);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -76,6 +84,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               {label === "Announcements" && !isStaff && unreadCount > 0 && (
                 <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
                   {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+              {label === "Online Class" && onlineClassCount > 0 && (
+                <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  {onlineClassCount > 9 ? "9+" : onlineClassCount}
                 </span>
               )}
             </Link>

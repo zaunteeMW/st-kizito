@@ -1,7 +1,7 @@
 import { useAuth } from "@/lib/auth";
 import { books, discussions, announcements, pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, MessageSquare, FileText, Megaphone, Heart } from "lucide-react";
+import { BookOpen, MessageSquare, FileText, Megaphone, Heart, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const stats = [
@@ -9,6 +9,7 @@ const stats = [
   { label: "Discussion Groups", value: discussions.length, icon: MessageSquare, color: "bg-secondary", path: "/groups" },
   { label: "Past Papers", value: pastPapers.length, icon: FileText, color: "bg-accent", path: "/past-papers" },
   { label: "Announcements", value: announcements.length, icon: Megaphone, color: "bg-info", path: "/announcements" },
+  { label: "Online Class", value: "Live", icon: Video, color: "bg-destructive", path: "/online-class" },
 ];
 
 export default function Dashboard() {
