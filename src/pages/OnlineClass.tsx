@@ -179,11 +179,17 @@ function ScheduleTab() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "" });
 
-  const upcoming = classes
+  const studentForm = student?.form || "";
+
+  const visibleClasses = isStaff
+    ? classes
+    : classes.filter((c) => c.form === "All Forms" || c.form === studentForm);
+
+  const upcoming = visibleClasses
     .filter((c) => new Date(`${c.date}T${c.time}`) >= new Date())
     .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
 
-  const past = classes
+  const past = visibleClasses
     .filter((c) => new Date(`${c.date}T${c.time}`) < new Date())
     .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime());
 
