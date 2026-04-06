@@ -16,6 +16,7 @@ interface ScheduledClass {
   id: string;
   title: string;
   subject: string;
+  form: string;
   date: string;
   time: string;
   link: string;
@@ -37,6 +38,8 @@ const SUBJECTS = [
   "Agriculture", "Geography", "Computer Studies", "Business Studies",
   "Chichewa", "Bible Knowledge", "Social Studies", "Life Skills",
 ];
+
+const FORMS = ["All Forms", "Form 1", "Form 2", "Form 3", "Form 4"];
 
 function getScheduledClasses(): ScheduledClass[] {
   const saved = localStorage.getItem("scheduled_classes");
@@ -171,16 +174,22 @@ function LiveRooms() {
 
 // ─── Schedule Tab ───
 function ScheduleTab() {
-  const { isStaff, staff } = useAuth();
+  const { isStaff, staff, student } = useAuth();
   const [classes, setClasses] = useState<ScheduledClass[]>(getScheduledClasses);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", subject: "Mathematics", date: "", time: "", link: "" });
+  const [form, setForm] = useState({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "" });
 
-  const upcoming = classes
+  const studentForm = student?.form || "";
+
+  const visibleClasses = isStaff
+    ? classes
+    : classes.filter((c) => c.form === "All Forms" || c.form === studentForm);
+
+  const upcoming = visibleClasses
     .filter((c) => new Date(`${c.date}T${c.time}`) >= new Date())
     .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime());
 
-  const past = classes
+  const past = visibleClasses
     .filter((c) => new Date(`${c.date}T${c.time}`) < new Date())
     .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime());
 
@@ -199,7 +208,7 @@ function ScheduleTab() {
     const updated = [...classes, newClass];
     setClasses(updated);
     saveScheduledClasses(updated);
-    setForm({ title: "", subject: "Mathematics", date: "", time: "", link: "" });
+    setForm({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "" });
     setOpen(false);
     toast.success("Class scheduled!");
   };
@@ -219,6 +228,7 @@ function ScheduleTab() {
             <h4 className="font-medium text-sm">{cls.title}</h4>
             <div className="flex flex-wrap items-center gap-2 mt-1.5">
               <Badge variant="secondary" className="text-xs">{cls.subject}</Badge>
+              <Badge variant="outline" className="text-xs">{cls.form}</Badge>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
                 {new Date(cls.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
@@ -265,6 +275,12 @@ function ScheduleTab() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={form.form} onValueChange={(v) => setForm({ ...form, form: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select form/level" /></SelectTrigger>
+                  <SelectContent>
+                    {FORMS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <div className="grid grid-cols-2 gap-3">

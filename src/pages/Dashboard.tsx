@@ -1,8 +1,28 @@
+import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { books, discussions, announcements, pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, MessageSquare, FileText, Megaphone, Heart, Video } from "lucide-react";
+import { BookOpen, MessageSquare, FileText, Megaphone, Heart, Video, Calendar, Clock, Bell } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+interface ScheduledClass {
+  id: string;
+  title: string;
+  subject: string;
+  form: string;
+  date: string;
+  time: string;
+  link: string;
+  teacher: string;
+  createdAt: string;
+}
+
+function getScheduledClasses(): ScheduledClass[] {
+  const saved = localStorage.getItem("scheduled_classes");
+  return saved ? JSON.parse(saved) : [];
+}
 
 const stats = [
   { label: "Library Books", value: books.length, icon: BookOpen, color: "bg-primary", path: "/library" },
@@ -15,6 +35,16 @@ const stats = [
 export default function Dashboard() {
   const { student } = useAuth();
 
+  const upcomingClasses = useMemo(() => {
+    const classes = getScheduledClasses();
+    const studentForm = student?.form || "";
+    return classes
+      .filter((c) => c.form === "All Forms" || c.form === studentForm)
+      .filter((c) => new Date(`${c.date}T${c.time}`) >= new Date())
+      .sort((a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime())
+      .slice(0, 3);
+  }, [student]);
+
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
@@ -24,6 +54,46 @@ export default function Dashboard() {
         <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
         <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">REMEMBER EDUCATION IS A KEY</p>
       </div>
+
+      {upcomingClasses.length > 0 && (
+        <Card className="border-2 border-primary/30 bg-primary/5">
+          <CardContent className="p-5">
+            <h3 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2">
+              <Bell className="w-5 h-5 text-primary" /> Upcoming Classes for {student?.form || "You"}
+            </h3>
+            <div className="space-y-2">
+              {upcomingClasses.map((cls) => (
+                <div key={cls.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-background border">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm">{cls.title}</p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <Badge variant="secondary" className="text-xs">{cls.subject}</Badge>
+                      <Badge variant="outline" className="text-xs">{cls.form}</Badge>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(cls.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      </span>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {cls.time}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">by {cls.teacher}</p>
+                  </div>
+                  <Button size="sm" variant="default" className="gap-1 text-xs" asChild>
+                    <a href={cls.link} target="_blank" rel="noopener noreferrer">
+                      <Video className="w-3 h-3" /> Join
+                    </a>
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <Link to="/online-class" className="text-xs text-primary font-medium hover:underline mt-2 inline-block">
+              View all classes →
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(({ label, value, icon: Icon, color, path }) => (
