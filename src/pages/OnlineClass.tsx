@@ -228,6 +228,7 @@ function ScheduleTab() {
             <h4 className="font-medium text-sm">{cls.title}</h4>
             <div className="flex flex-wrap items-center gap-2 mt-1.5">
               <Badge variant="secondary" className="text-xs">{cls.subject}</Badge>
+              <Badge variant="outline" className="text-xs">{cls.form}</Badge>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
                 {new Date(cls.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
