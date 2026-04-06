@@ -4,6 +4,7 @@ import { logStudentAccess } from "./activity";
 export interface Student {
   name: string;
   dob: string;
+  form?: string;
 }
 
 export interface Staff {
