@@ -441,6 +441,13 @@ function ChatTab() {
 
 // ─── Main Page ───
 export default function OnlineClass() {
+  const { student, staff, isStaff } = useAuth();
+
+  useEffect(() => {
+    const name = isStaff ? staff?.username : student?.name;
+    if (name) markOnlineClassSeen(name);
+  });
+
   return (
     <div className="space-y-6">
       <div>
