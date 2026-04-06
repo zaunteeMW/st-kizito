@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 import { getAnnouncements } from "@/lib/store";
 import { getUnreadAnnouncementCount } from "@/lib/activity";
+import { getOnlineClassNotificationCount } from "@/lib/online-class-notifications";
 
 const studentNav = [
   { path: "/", label: "Home", icon: LayoutDashboard },
