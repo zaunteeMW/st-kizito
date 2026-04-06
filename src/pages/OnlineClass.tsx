@@ -277,6 +277,12 @@ function ScheduleTab() {
                     {SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                <Select value={form.form} onValueChange={(v) => setForm({ ...form, form: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select form/level" /></SelectTrigger>
+                  <SelectContent>
+                    {FORMS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                  </SelectContent>
+                </Select>
                 <div className="grid grid-cols-2 gap-3">
                   <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
                   <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
