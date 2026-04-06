@@ -1,8 +1,28 @@
+import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { books, discussions, announcements, pastPapers } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, MessageSquare, FileText, Megaphone, Heart, Video } from "lucide-react";
+import { BookOpen, MessageSquare, FileText, Megaphone, Heart, Video, Calendar, Clock, Bell } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+interface ScheduledClass {
+  id: string;
+  title: string;
+  subject: string;
+  form: string;
+  date: string;
+  time: string;
+  link: string;
+  teacher: string;
+  createdAt: string;
+}
+
+function getScheduledClasses(): ScheduledClass[] {
+  const saved = localStorage.getItem("scheduled_classes");
+  return saved ? JSON.parse(saved) : [];
+}
 
 const stats = [
   { label: "Library Books", value: books.length, icon: BookOpen, color: "bg-primary", path: "/library" },
