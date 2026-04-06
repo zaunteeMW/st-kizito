@@ -18,6 +18,7 @@ const studentNav = [
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
   { path: "/tutorials", label: "Tutorials", icon: Play },
+  { path: "/online-class", label: "Online Class", icon: Video },
 ];
 
 const staffNav = [
