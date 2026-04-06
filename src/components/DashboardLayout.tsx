@@ -45,6 +45,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     return getUnreadAnnouncementCount(student.name, anns);
   }, [student, location.pathname]);
 
+  const onlineClassCount = useMemo(() => {
+    const name = isStaff ? staff?.username : student?.name;
+    if (!name) return 0;
+    return getOnlineClassNotificationCount(name);
+  }, [student, staff, isStaff, location.pathname]);
+
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
