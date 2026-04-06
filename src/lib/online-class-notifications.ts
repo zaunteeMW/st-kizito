@@ -11,14 +11,18 @@ function getChatMessages(): { id: string; timestamp: string }[] {
   return saved ? JSON.parse(saved) : [];
 }
 
-export function getOnlineClassNotificationCount(userName: string): number {
+export function getOnlineClassNotificationCount(userName: string, studentForm?: string): number {
   const lastSeenSchedule = localStorage.getItem(`${LAST_SEEN_SCHEDULE_KEY}_${userName}`) || "0";
   const lastSeenChat = localStorage.getItem(`${LAST_SEEN_CHAT_KEY}_${userName}`) || "0";
 
   const classes = getScheduledClasses();
   const messages = getChatMessages();
 
-  const newClasses = classes.filter(c => c.id > lastSeenSchedule).length;
+  const relevantClasses = studentForm
+    ? classes.filter(c => c.form === "All Forms" || c.form === studentForm)
+    : classes;
+
+  const newClasses = relevantClasses.filter(c => c.id > lastSeenSchedule).length;
   const newMessages = messages.filter(m => m.id > lastSeenChat).length;
 
   return newClasses + newMessages;
