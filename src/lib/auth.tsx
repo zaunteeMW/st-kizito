@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (s) => s.name.toLowerCase() === name.toLowerCase() && s.dob === dob && s.status === "active"
     );
     if (!match) return false;
-    const s = { name: match.name, dob };
+    const s = { name: match.name, dob, form: (match as any).form || undefined };
     setStudent(s);
     setStaff(null);
     localStorage.setItem("student", JSON.stringify(s));
