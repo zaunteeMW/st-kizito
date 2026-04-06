@@ -16,6 +16,7 @@ interface ScheduledClass {
   id: string;
   title: string;
   subject: string;
+  form: string;
   date: string;
   time: string;
   link: string;
