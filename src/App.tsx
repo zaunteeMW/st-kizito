@@ -13,6 +13,7 @@ import Announcements from "./pages/Announcements";
 import StudentManagement from "./pages/StudentManagement";
 import ActivityStats from "./pages/ActivityStats";
 import Tutorials from "./pages/Tutorials";
+import OnlineClass from "./pages/OnlineClass";
 import DashboardLayout from "./components/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
@@ -33,6 +34,7 @@ function AppRoutes() {
         <Route path="/past-papers" element={<PastPapers />} />
         <Route path="/announcements" element={<Announcements />} />
         <Route path="/tutorials" element={<Tutorials />} />
+        <Route path="/online-class" element={<OnlineClass />} />
         <Route path="/activity" element={staff ? <ActivityStats /> : <Dashboard />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
