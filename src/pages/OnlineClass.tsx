@@ -208,7 +208,7 @@ function ScheduleTab() {
     const updated = [...classes, newClass];
     setClasses(updated);
     saveScheduledClasses(updated);
-    setForm({ title: "", subject: "Mathematics", date: "", time: "", link: "" });
+    setForm({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "" });
     setOpen(false);
     toast.success("Class scheduled!");
   };
