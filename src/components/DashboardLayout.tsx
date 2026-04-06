@@ -48,7 +48,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const onlineClassCount = useMemo(() => {
     const name = isStaff ? staff?.username : student?.name;
     if (!name) return 0;
-    return getOnlineClassNotificationCount(name);
+    return getOnlineClassNotificationCount(name, student?.form);
   }, [student, staff, isStaff, location.pathname]);
 
   return (
