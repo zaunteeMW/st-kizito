@@ -172,10 +172,10 @@ function LiveRooms() {
 
 // ─── Schedule Tab ───
 function ScheduleTab() {
-  const { isStaff, staff } = useAuth();
+  const { isStaff, staff, student } = useAuth();
   const [classes, setClasses] = useState<ScheduledClass[]>(getScheduledClasses);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", subject: "Mathematics", date: "", time: "", link: "" });
+  const [form, setForm] = useState({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "" });
 
   const upcoming = classes
     .filter((c) => new Date(`${c.date}T${c.time}`) >= new Date())
