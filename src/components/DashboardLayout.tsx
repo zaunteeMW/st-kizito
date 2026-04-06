@@ -86,6 +86,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
+              {label === "Online Class" && onlineClassCount > 0 && (
+                <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  {onlineClassCount > 9 ? "9+" : onlineClassCount}
+                </span>
+              )}
             </Link>
           ))}
         </nav>
