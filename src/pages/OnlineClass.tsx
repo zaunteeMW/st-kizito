@@ -39,6 +39,8 @@ const SUBJECTS = [
   "Chichewa", "Bible Knowledge", "Social Studies", "Life Skills",
 ];
 
+const FORMS = ["All Forms", "Form 1", "Form 2", "Form 3", "Form 4"];
+
 function getScheduledClasses(): ScheduledClass[] {
   const saved = localStorage.getItem("scheduled_classes");
   return saved ? JSON.parse(saved) : [];
