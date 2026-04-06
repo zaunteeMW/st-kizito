@@ -13,6 +13,7 @@ import Announcements from "./pages/Announcements";
 import StudentManagement from "./pages/StudentManagement";
 import ActivityStats from "./pages/ActivityStats";
 import Tutorials from "./pages/Tutorials";
+import OnlineClass from "./pages/OnlineClass";
 import DashboardLayout from "./components/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
