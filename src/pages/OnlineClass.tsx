@@ -453,19 +453,46 @@ function ScheduleTab() {
     toast.success("Class removed");
   };
 
-  // Resource picker data
-  const allResources: ResourceLink[] = useMemo(() => {
-    const books = getBooks().map(b => ({ id: `book-${b.id}`, title: b.title, type: "book" as const }));
-    const papers = getPapers().map(p => ({ id: `paper-${p.id}`, title: `${p.subject} - ${p.year} (${p.term || "Paper"})`, type: "paper" as const }));
-    return [...books, ...papers];
-  }, []);
+  // Upload PDF resources directly
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const toggleResource = (r: ResourceLink) => {
-    const exists = form.resources.find(x => x.id === r.id);
-    setForm({
-      ...form,
-      resources: exists ? form.resources.filter(x => x.id !== r.id) : [...form.resources, r],
-    });
+  const handleResourceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const newResources: ResourceLink[] = [];
+    for (const file of files) {
+      if (file.type !== "application/pdf") {
+        toast.error(`${file.name}: only PDF files allowed`);
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name}: must be under 10 MB`);
+        continue;
+      }
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      newResources.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        title: file.name.replace(/\.pdf$/i, ""),
+        fileName: file.name,
+        fileUrl: dataUrl,
+        size: file.size,
+      });
+    }
+    if (newResources.length > 0) {
+      setForm({ ...form, resources: [...form.resources, ...newResources] });
+      toast.success(`${newResources.length} file(s) attached`);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removeResource = (id: string) => {
+    setForm({ ...form, resources: form.resources.filter(r => r.id !== id) });
   };
 
   const ClassCard = ({ cls, showDelete }: { cls: ScheduledClass; showDelete: boolean }) => {
