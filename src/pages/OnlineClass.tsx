@@ -1,27 +1,29 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
-import { getBooks, getPapers } from "@/lib/store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   Video, Calendar, MessageSquare, Plus, ExternalLink, Send, Users, Clock,
   Trash2, Bell, BellRing, FileText, BookOpen, CalendarDays, List, Inbox,
+  Upload, Download, X as XIcon,
 } from "lucide-react";
 
 interface ResourceLink {
   id: string;
   title: string;
-  type: "book" | "paper";
+  fileName: string;
+  fileUrl: string; // base64 data URL
+  size: number;
 }
 
 interface ScheduledClass {
