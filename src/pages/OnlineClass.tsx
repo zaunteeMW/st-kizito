@@ -518,10 +518,35 @@ function ScheduleTab() {
               {cls.resources && cls.resources.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {cls.resources.map(r => (
-                    <Badge key={r.id} variant="outline" className="text-[10px] gap-1 font-normal">
-                      {r.type === "book" ? <BookOpen className="w-2.5 h-2.5" /> : <FileText className="w-2.5 h-2.5" />}
-                      {r.title}
-                    </Badge>
+                    <div key={r.id} className="inline-flex items-center gap-1 rounded-md border bg-muted/40 pl-2 pr-1 py-0.5 text-[10px]">
+                      <FileText className="w-2.5 h-2.5 text-primary" />
+                      <span className="truncate max-w-[140px]">{r.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (r.fileUrl) window.open(r.fileUrl, "_blank");
+                          else toast.error("File unavailable");
+                        }}
+                        className="ml-0.5 p-0.5 rounded hover:bg-background"
+                        title="Open"
+                      >
+                        <BookOpen className="w-2.5 h-2.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!r.fileUrl) return toast.error("File unavailable");
+                          const a = document.createElement("a");
+                          a.href = r.fileUrl;
+                          a.download = r.fileName || `${r.title}.pdf`;
+                          a.click();
+                        }}
+                        className="p-0.5 rounded hover:bg-background"
+                        title="Download"
+                      >
+                        <Download className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
