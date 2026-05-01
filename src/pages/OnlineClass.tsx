@@ -1,27 +1,29 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
-import { getBooks, getPapers } from "@/lib/store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   Video, Calendar, MessageSquare, Plus, ExternalLink, Send, Users, Clock,
   Trash2, Bell, BellRing, FileText, BookOpen, CalendarDays, List, Inbox,
+  Upload, Download, X as XIcon,
 } from "lucide-react";
 
 interface ResourceLink {
   id: string;
   title: string;
-  type: "book" | "paper";
+  fileName: string;
+  fileUrl: string; // base64 data URL
+  size: number;
 }
 
 interface ScheduledClass {
@@ -451,19 +453,46 @@ function ScheduleTab() {
     toast.success("Class removed");
   };
 
-  // Resource picker data
-  const allResources: ResourceLink[] = useMemo(() => {
-    const books = getBooks().map(b => ({ id: `book-${b.id}`, title: b.title, type: "book" as const }));
-    const papers = getPapers().map(p => ({ id: `paper-${p.id}`, title: `${p.subject} - ${p.year} (${p.term || "Paper"})`, type: "paper" as const }));
-    return [...books, ...papers];
-  }, []);
+  // Upload PDF resources directly
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const toggleResource = (r: ResourceLink) => {
-    const exists = form.resources.find(x => x.id === r.id);
-    setForm({
-      ...form,
-      resources: exists ? form.resources.filter(x => x.id !== r.id) : [...form.resources, r],
-    });
+  const handleResourceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const newResources: ResourceLink[] = [];
+    for (const file of files) {
+      if (file.type !== "application/pdf") {
+        toast.error(`${file.name}: only PDF files allowed`);
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name}: must be under 10 MB`);
+        continue;
+      }
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      newResources.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        title: file.name.replace(/\.pdf$/i, ""),
+        fileName: file.name,
+        fileUrl: dataUrl,
+        size: file.size,
+      });
+    }
+    if (newResources.length > 0) {
+      setForm({ ...form, resources: [...form.resources, ...newResources] });
+      toast.success(`${newResources.length} file(s) attached`);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removeResource = (id: string) => {
+    setForm({ ...form, resources: form.resources.filter(r => r.id !== id) });
   };
 
   const ClassCard = ({ cls, showDelete }: { cls: ScheduledClass; showDelete: boolean }) => {
@@ -489,10 +518,35 @@ function ScheduleTab() {
               {cls.resources && cls.resources.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {cls.resources.map(r => (
-                    <Badge key={r.id} variant="outline" className="text-[10px] gap-1 font-normal">
-                      {r.type === "book" ? <BookOpen className="w-2.5 h-2.5" /> : <FileText className="w-2.5 h-2.5" />}
-                      {r.title}
-                    </Badge>
+                    <div key={r.id} className="inline-flex items-center gap-1 rounded-md border bg-muted/40 pl-2 pr-1 py-0.5 text-[10px]">
+                      <FileText className="w-2.5 h-2.5 text-primary" />
+                      <span className="truncate max-w-[140px]">{r.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (r.fileUrl) window.open(r.fileUrl, "_blank");
+                          else toast.error("File unavailable");
+                        }}
+                        className="ml-0.5 p-0.5 rounded hover:bg-background"
+                        title="Open"
+                      >
+                        <BookOpen className="w-2.5 h-2.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!r.fileUrl) return toast.error("File unavailable");
+                          const a = document.createElement("a");
+                          a.href = r.fileUrl;
+                          a.download = r.fileName || `${r.title}.pdf`;
+                          a.click();
+                        }}
+                        className="p-0.5 rounded hover:bg-background"
+                        title="Download"
+                      >
+                        <Download className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -593,35 +647,55 @@ function ScheduleTab() {
                     {FORMS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
                   <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
                 </div>
                 <Input placeholder="Meeting link (auto-generated if empty)" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
 
-                {/* Resources */}
+                {/* Upload Resources directly */}
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">Attach Resources (optional)</p>
-                  <ScrollArea className="h-40 border rounded-md p-2">
-                    {allResources.length === 0 ? (
-                      <p className="text-xs text-muted-foreground p-2">No books or past papers available.</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {allResources.map(r => {
-                          const checked = !!form.resources.find(x => x.id === r.id);
-                          return (
-                            <label key={r.id} className="flex items-center gap-2 text-xs p-1.5 hover:bg-muted rounded cursor-pointer">
-                              <Checkbox checked={checked} onCheckedChange={() => toggleResource(r)} />
-                              {r.type === "book" ? <BookOpen className="w-3 h-3 text-muted-foreground" /> : <FileText className="w-3 h-3 text-muted-foreground" />}
-                              <span className="truncate">{r.title}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </ScrollArea>
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    Upload Past Papers / Resources (PDF, optional)
+                  </Label>
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed rounded-lg p-3 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      multiple
+                      className="hidden"
+                      onChange={handleResourceUpload}
+                    />
+                    <Upload className="w-5 h-5 mx-auto text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Click to upload PDF(s) — max 10 MB each
+                    </p>
+                  </div>
                   {form.resources.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground">{form.resources.length} resource(s) selected</p>
+                    <ScrollArea className="max-h-32 border rounded-md p-2">
+                      <div className="space-y-1">
+                        {form.resources.map(r => (
+                          <div key={r.id} className="flex items-center gap-2 text-xs p-1.5 bg-muted/40 rounded">
+                            <FileText className="w-3 h-3 text-primary flex-shrink-0" />
+                            <span className="truncate flex-1">{r.fileName}</span>
+                            <span className="text-[10px] text-muted-foreground flex-shrink-0">
+                              {(r.size / 1024).toFixed(0)} KB
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeResource(r.id)}
+                              className="p-0.5 rounded hover:bg-background flex-shrink-0"
+                            >
+                              <XIcon className="w-3 h-3 text-destructive" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
                   )}
                 </div>
 
@@ -633,7 +707,7 @@ function ScheduleTab() {
       </div>
 
       {view === "calendar" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
           {weekDays.map(day => {
             const key = day.toISOString().slice(0, 10);
             const dayClasses = classesByDay.get(key) || [];
