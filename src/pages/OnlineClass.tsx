@@ -647,35 +647,55 @@ function ScheduleTab() {
                     {FORMS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
                   <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
                 </div>
                 <Input placeholder="Meeting link (auto-generated if empty)" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
 
-                {/* Resources */}
+                {/* Upload Resources directly */}
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">Attach Resources (optional)</p>
-                  <ScrollArea className="h-40 border rounded-md p-2">
-                    {allResources.length === 0 ? (
-                      <p className="text-xs text-muted-foreground p-2">No books or past papers available.</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {allResources.map(r => {
-                          const checked = !!form.resources.find(x => x.id === r.id);
-                          return (
-                            <label key={r.id} className="flex items-center gap-2 text-xs p-1.5 hover:bg-muted rounded cursor-pointer">
-                              <Checkbox checked={checked} onCheckedChange={() => toggleResource(r)} />
-                              {r.type === "book" ? <BookOpen className="w-3 h-3 text-muted-foreground" /> : <FileText className="w-3 h-3 text-muted-foreground" />}
-                              <span className="truncate">{r.title}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </ScrollArea>
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    Upload Past Papers / Resources (PDF, optional)
+                  </Label>
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed rounded-lg p-3 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      multiple
+                      className="hidden"
+                      onChange={handleResourceUpload}
+                    />
+                    <Upload className="w-5 h-5 mx-auto text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Click to upload PDF(s) — max 10 MB each
+                    </p>
+                  </div>
                   {form.resources.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground">{form.resources.length} resource(s) selected</p>
+                    <ScrollArea className="max-h-32 border rounded-md p-2">
+                      <div className="space-y-1">
+                        {form.resources.map(r => (
+                          <div key={r.id} className="flex items-center gap-2 text-xs p-1.5 bg-muted/40 rounded">
+                            <FileText className="w-3 h-3 text-primary flex-shrink-0" />
+                            <span className="truncate flex-1">{r.fileName}</span>
+                            <span className="text-[10px] text-muted-foreground flex-shrink-0">
+                              {(r.size / 1024).toFixed(0)} KB
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeResource(r.id)}
+                              className="p-0.5 rounded hover:bg-background flex-shrink-0"
+                            >
+                              <XIcon className="w-3 h-3 text-destructive" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
                   )}
                 </div>
 
