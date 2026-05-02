@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
+import {
+  joinRoom as attendanceJoin,
+  pingAttendance,
+  leaveRoomAttendance,
+  getRoomAttendance,
+} from "@/lib/attendance";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,18 +17,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   Video, Calendar, MessageSquare, Plus, ExternalLink, Send, Users, Clock,
   Trash2, Bell, BellRing, FileText, BookOpen, CalendarDays, List, Inbox,
-  Upload, Download, X as XIcon,
+  Upload, Download, X as XIcon, Lock, ShieldCheck, UserCheck,
 } from "lucide-react";
+
+type Platform = "jitsi" | "google_meet" | "zoom";
 
 interface ResourceLink {
   id: string;
   title: string;
   fileName: string;
-  fileUrl: string; // base64 data URL
+  fileUrl: string; // base64 data URL (kept for persistence)
   size: number;
 }
 
@@ -34,9 +43,14 @@ interface ScheduledClass {
   date: string;
   time: string;
   link: string;
+  platform?: Platform;
   teacher: string;
   createdAt: string;
   resources?: ResourceLink[];
+  /** student names allowed to attend; empty = open to whole form */
+  enrolledStudents?: string[];
+  /** when true, students must wait for teacher approval to enter */
+  waitingRoom?: boolean;
 }
 
 interface ChatMessage {
@@ -63,9 +77,19 @@ const SUBJECTS = [
 
 const FORMS = ["All Forms", "Form 1", "Form 2", "Form 3", "Form 4"];
 
+const PLATFORM_LABEL: Record<Platform, string> = {
+  jitsi: "Jitsi (built-in)",
+  google_meet: "Google Meet",
+  zoom: "Zoom",
+};
+
 const ACTIVE_ROOMS_KEY = "active_live_rooms";
 const REMINDERS_KEY = "class_reminders";
-const ROOM_HEARTBEAT_MS = 30_000; // mark a room stale after 30s without ping
+const FIRED_REMINDERS_KEY = "class_reminders_fired";
+const WAITING_KEY = "class_waiting_requests"; // { [classId]: [studentName] }
+const APPROVED_KEY = "class_approved_attendees"; // { [classId]: [studentName] }
+const ROOM_HEARTBEAT_MS = 30_000;
+const REMINDER_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 
 // ─── helpers ───
 function getScheduledClasses(): ScheduledClass[] {
@@ -86,7 +110,6 @@ function getActiveRooms(): Record<string, ActiveRoomMeta & { lastPing: number }>
   const saved = localStorage.getItem(ACTIVE_ROOMS_KEY);
   const all = saved ? JSON.parse(saved) : {};
   const now = Date.now();
-  // prune stale
   const fresh: typeof all = {};
   for (const k in all) {
     if (now - all[k].lastPing < ROOM_HEARTBEAT_MS) fresh[k] = all[k];
@@ -117,18 +140,78 @@ function getReminders(): string[] {
 function saveReminders(ids: string[]) {
   localStorage.setItem(REMINDERS_KEY, JSON.stringify(ids));
 }
+function getJsonMap(key: string): Record<string, string[]> {
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+}
+function setJsonMap(key: string, m: Record<string, string[]>) {
+  localStorage.setItem(key, JSON.stringify(m));
+}
+
+function getStaffStudents(): { name: string; form: string; status: string }[] {
+  const saved = localStorage.getItem("staff_students");
+  if (!saved) return [];
+  try { return JSON.parse(saved); } catch { return []; }
+}
 
 function initials(name: string) {
   return name.split(/\s+/).map(n => n[0]).slice(0, 2).join("").toUpperCase();
 }
 
+function detectPlatform(link: string): Platform {
+  if (/zoom\.us|zoom\.com/i.test(link)) return "zoom";
+  if (/meet\.google\.com/i.test(link)) return "google_meet";
+  return "jitsi";
+}
+
+/** Convert a base64 data URL to a same-origin blob URL so Chrome doesn't block it. */
+function dataUrlToBlobUrl(dataUrl: string): string {
+  try {
+    const [meta, b64] = dataUrl.split(",");
+    const mime = /data:(.*?);base64/.exec(meta)?.[1] || "application/pdf";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mime });
+    return URL.createObjectURL(blob);
+  } catch {
+    return dataUrl;
+  }
+}
+
+function openResource(r: ResourceLink) {
+  if (!r.fileUrl) return toast.error("File unavailable");
+  const url = r.fileUrl.startsWith("data:") ? dataUrlToBlobUrl(r.fileUrl) : r.fileUrl;
+  const w = window.open(url, "_blank", "noopener,noreferrer");
+  if (!w) {
+    // fallback: trigger a navigation that browsers won't block
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.click();
+  }
+}
+
+function downloadResource(r: ResourceLink) {
+  if (!r.fileUrl) return toast.error("File unavailable");
+  const url = r.fileUrl.startsWith("data:") ? dataUrlToBlobUrl(r.fileUrl) : r.fileUrl;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = r.fileName || `${r.title}.pdf`;
+  a.click();
+}
+
 // ─── Live Rooms Tab ───
 function LiveRooms() {
-  const { isStaff, staff } = useAuth();
+  const { isStaff, staff, student } = useAuth();
   const [roomName, setRoomName] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [activeRooms, setActiveRooms] = useState(getActiveRooms);
+  const [attendance, setAttendance] = useState<ReturnType<typeof getRoomAttendance>>([]);
+
+  const myName = isStaff ? (staff?.username || "Teacher") : (student?.name || "Student");
+  const myRole: "student" | "staff" = isStaff ? "staff" : "student";
 
   // Refresh active rooms list every 5s
   useEffect(() => {
@@ -136,13 +219,22 @@ function LiveRooms() {
     return () => clearInterval(id);
   }, []);
 
-  // Heartbeat the room you're in
+  // Heartbeat + attendance for the room you're in
   useEffect(() => {
     if (!activeRoom) return;
     pingRoom(activeRoom);
-    const id = setInterval(() => pingRoom(activeRoom), 10_000);
-    return () => clearInterval(id);
-  }, [activeRoom]);
+    attendanceJoin(activeRoom, myName, myRole);
+    setAttendance(getRoomAttendance(activeRoom));
+    const id = setInterval(() => {
+      pingRoom(activeRoom);
+      pingAttendance(activeRoom, myName);
+      setAttendance(getRoomAttendance(activeRoom));
+    }, 5000);
+    return () => {
+      clearInterval(id);
+      leaveRoomAttendance(activeRoom, myName);
+    };
+  }, [activeRoom, myName, myRole]);
 
   const createRoom = () => {
     const name = roomName.trim() || `${selectedSubject}-class`;
@@ -161,35 +253,77 @@ function LiveRooms() {
   const joinRoom = (slug: string) => setActiveRoom(slug);
 
   const leaveActive = () => {
-    if (activeRoom && isStaff) leaveRoom(activeRoom);
+    if (activeRoom) {
+      leaveRoomAttendance(activeRoom, myName);
+      if (isStaff) leaveRoom(activeRoom);
+    }
     setActiveRoom(null);
     setActiveRooms(getActiveRooms());
   };
 
   if (activeRoom) {
     const meta = activeRooms[activeRoom];
+    const studentsActive = attendance.filter(a => a.role === "student");
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-3 w-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="relative flex h-3 w-3 flex-shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
             </span>
-            <h3 className="font-semibold text-lg">Live: {activeRoom}</h3>
-            {meta && <Badge variant="secondary">{meta.subject}</Badge>}
+            <h3 className="font-semibold text-base sm:text-lg truncate">Live: {activeRoom}</h3>
+            {meta && <Badge variant="secondary" className="hidden sm:inline-flex">{meta.subject}</Badge>}
           </div>
           <Button variant="outline" size="sm" onClick={leaveActive}>
             {isStaff ? "End Room" : "Leave Room"}
           </Button>
         </div>
-        <div className="aspect-video bg-muted rounded-lg overflow-hidden border">
-          <iframe
-            src={`https://meet.jit.si/${activeRoom}?lang=en`}
-            allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
-            className="w-full h-full"
-            title="Jitsi Video Call"
-          />
+
+        <div className="grid lg:grid-cols-[1fr_240px] gap-3">
+          <div className="aspect-video bg-muted rounded-lg overflow-hidden border">
+            <iframe
+              src={`https://meet.jit.si/${activeRoom}?lang=en`}
+              allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
+              className="w-full h-full"
+              title="Live class video"
+            />
+          </div>
+
+          {/* Attendance panel — visible to everyone but designed for teacher monitoring */}
+          <Card className="flex flex-col max-h-[60vh]">
+            <CardHeader className="py-3 px-3 border-b">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-primary" />
+                Active Students ({studentsActive.length})
+              </CardTitle>
+            </CardHeader>
+            <ScrollArea className="flex-1 p-2">
+              {attendance.length === 0 ? (
+                <p className="text-xs text-muted-foreground p-2">No participants yet…</p>
+              ) : (
+                <ul className="space-y-1">
+                  {attendance.map(a => (
+                    <li key={a.name} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted/50">
+                      <span className="relative flex h-2 w-2 flex-shrink-0">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success/60" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+                      </span>
+                      <Avatar className="h-6 w-6">
+                        <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                          {initials(a.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-xs flex-1 truncate">{a.name}</span>
+                      {a.role === "staff" && (
+                        <Badge variant="outline" className="text-[9px] py-0 px-1">TEACHER</Badge>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ScrollArea>
+          </Card>
         </div>
       </div>
     );
@@ -317,25 +451,6 @@ function LiveRooms() {
               );
             })}
           </div>
-
-          <div className="mt-4 pt-4 border-t">
-            <p className="text-sm text-muted-foreground mb-2">Or join by room name:</p>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Enter room name..."
-                value={roomName}
-                onChange={(e) => setRoomName(e.target.value)}
-                className="flex-1"
-              />
-              <Button
-                variant="secondary"
-                onClick={() => joinRoom(roomName.trim().replace(/\s+/g, "-").toLowerCase())}
-                disabled={!roomName.trim()}
-              >
-                Join
-              </Button>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>
@@ -351,27 +466,39 @@ function ScheduleTab() {
   const [reminders, setRemindersState] = useState<string[]>(getReminders);
 
   const studentForm = student?.form || "";
+  const studentName = student?.name || "";
   const [formFilter, setFormFilter] = useState<string>(
     isStaff ? "All Forms" : (studentForm || "All Forms")
   );
 
+  const allStudents = useMemo(() => getStaffStudents().filter(s => s.status === "active"), [open]);
+
   const [form, setForm] = useState({
     title: "", subject: "Mathematics", form: "All Forms",
     date: "", time: "", link: "",
+    platform: "jitsi" as Platform,
     resources: [] as ResourceLink[],
+    enrolledStudents: [] as string[],
+    waitingRoom: false,
   });
 
-  // Visibility: students restricted to their form; staff filtered by selector
+  // Visibility:
+  // - Staff sees everything (filterable)
+  // - Students see classes for their form AND either open OR they're enrolled
   const visibleClasses = useMemo(() => {
     let list = classes;
     if (!isStaff) {
-      list = list.filter(c => c.form === "All Forms" || c.form === studentForm);
+      list = list.filter(c => {
+        const formOk = c.form === "All Forms" || c.form === studentForm;
+        const enrolledOk = !c.enrolledStudents?.length || c.enrolledStudents.includes(studentName);
+        return formOk && enrolledOk;
+      });
     }
     if (formFilter !== "All Forms") {
       list = list.filter(c => c.form === "All Forms" || c.form === formFilter);
     }
     return list;
-  }, [classes, isStaff, studentForm, formFilter]);
+  }, [classes, isStaff, studentForm, studentName, formFilter]);
 
   const upcoming = useMemo(() =>
     visibleClasses
@@ -387,28 +514,57 @@ function ScheduleTab() {
     [visibleClasses]
   );
 
-  // Reminder watcher: fires browser notification 10 min before start
+  // ── 5-minute reminder watcher with popup ──
   useEffect(() => {
-    const fired = new Set<string>();
-    const id = setInterval(() => {
+    let firedSet: Set<string>;
+    try {
+      firedSet = new Set(JSON.parse(localStorage.getItem(FIRED_REMINDERS_KEY) || "[]"));
+    } catch { firedSet = new Set(); }
+
+    const fire = (c: ScheduledClass, minsLeft: number) => {
+      const msg = `${c.subject} is about to start in ${minsLeft} minute${minsLeft === 1 ? "" : "s"}.`;
+      // Toast
+      toast(msg, {
+        icon: <BellRing className="w-4 h-4" />,
+        duration: 10000,
+        description: c.title,
+      });
+      // OS notification
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("Class starting soon", { body: msg }); } catch {}
+      }
+      // Modal-style alert as a popup
+      setTimeout(() => {
+        try { window.alert(`⏰ ${msg}\n\n${c.title}${c.link ? `\n\nLink: ${c.link}` : ""}`); } catch {}
+      }, 50);
+    };
+
+    const check = () => {
       const now = Date.now();
-      classes.forEach(c => {
-        if (!reminders.includes(c.id)) return;
-        if (fired.has(c.id)) return;
+      const all = getScheduledClasses();
+      const remList = getReminders();
+      all.forEach(c => {
+        if (!remList.includes(c.id) && !isStaff) return;
+        // Students only get popups for their relevant classes; staff for any they reminded
+        if (!isStaff) {
+          const formOk = c.form === "All Forms" || c.form === studentForm;
+          const enrolledOk = !c.enrolledStudents?.length || c.enrolledStudents.includes(studentName);
+          if (!formOk || !enrolledOk) return;
+        }
         const start = new Date(`${c.date}T${c.time}`).getTime();
         const diff = start - now;
-        if (diff > 0 && diff <= 10 * 60 * 1000) {
-          fired.add(c.id);
-          const msg = `${c.title} (${c.subject}) starts in ${Math.round(diff / 60000)} min`;
-          toast(msg, { icon: <BellRing className="w-4 h-4" /> });
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Class starting soon", { body: msg });
-          }
+        const fireKey = `${c.id}:5m`;
+        if (diff > 0 && diff <= REMINDER_WINDOW_MS && !firedSet.has(fireKey)) {
+          firedSet.add(fireKey);
+          localStorage.setItem(FIRED_REMINDERS_KEY, JSON.stringify(Array.from(firedSet)));
+          fire(c, Math.max(1, Math.round(diff / 60000)));
         }
       });
-    }, 30_000);
+    };
+    check();
+    const id = setInterval(check, 30_000);
     return () => clearInterval(id);
-  }, [classes, reminders]);
+  }, [isStaff, studentForm, studentName]);
 
   const toggleReminder = async (id: string) => {
     let next: string[];
@@ -420,28 +576,59 @@ function ScheduleTab() {
       if ("Notification" in window && Notification.permission === "default") {
         try { await Notification.requestPermission(); } catch {}
       }
-      toast.success("You'll be reminded 10 minutes before");
+      toast.success("You'll be reminded 5 minutes before");
     }
     setRemindersState(next);
     saveReminders(next);
   };
 
+  const buildAutoLink = (platform: Platform, subject: string) => {
+    const slug = `stkizito-${subject.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`;
+    if (platform === "jitsi") return `https://meet.jit.si/${slug}`;
+    if (platform === "google_meet") return `https://meet.google.com/new`;
+    return `https://zoom.us/start/videomeeting`;
+  };
+
+  const validatePlatformLink = (platform: Platform, link: string): boolean => {
+    if (!link) return true;
+    if (platform === "zoom") return /zoom\.us|zoom\.com/i.test(link);
+    if (platform === "google_meet") return /meet\.google\.com/i.test(link);
+    return true;
+  };
+
   const addSchedule = () => {
     if (!form.title || !form.date || !form.time) {
-      toast.error("Please fill in all required fields");
+      toast.error("Please fill in title, date and time");
       return;
     }
+    if (!validatePlatformLink(form.platform, form.link)) {
+      toast.error(`Link doesn't match ${PLATFORM_LABEL[form.platform]}`);
+      return;
+    }
+    const link = form.link || buildAutoLink(form.platform, form.subject);
     const newClass: ScheduledClass = {
       id: Date.now().toString(),
-      ...form,
-      link: form.link || `https://meet.jit.si/stkizito-${form.subject.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`,
+      title: form.title,
+      subject: form.subject,
+      form: form.form,
+      date: form.date,
+      time: form.time,
+      link,
+      platform: form.platform,
       teacher: staff?.username || "Teacher",
       createdAt: new Date().toISOString(),
+      resources: form.resources,
+      enrolledStudents: form.enrolledStudents,
+      waitingRoom: form.waitingRoom,
     };
     const updated = [...classes, newClass];
     setClasses(updated);
     saveScheduledClasses(updated);
-    setForm({ title: "", subject: "Mathematics", form: "All Forms", date: "", time: "", link: "", resources: [] });
+    setForm({
+      title: "", subject: "Mathematics", form: "All Forms",
+      date: "", time: "", link: "", platform: "jitsi",
+      resources: [], enrolledStudents: [], waitingRoom: false,
+    });
     setOpen(false);
     toast.success("Class scheduled!");
   };
@@ -453,9 +640,68 @@ function ScheduleTab() {
     toast.success("Class removed");
   };
 
+  // ── Access gating: handle Join click ──
+  const handleJoin = (cls: ScheduledClass) => {
+    // Staff always allowed
+    if (isStaff) {
+      window.open(cls.link, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Form gate
+    if (cls.form !== "All Forms" && cls.form !== studentForm) {
+      toast.error("This class is for a different form. Access denied.");
+      return;
+    }
+    // Enrollment gate
+    if (cls.enrolledStudents?.length && !cls.enrolledStudents.includes(studentName)) {
+      toast.error("You are not on the invitee list for this class.");
+      return;
+    }
+    // Waiting-room gate
+    if (cls.waitingRoom) {
+      const approved = getJsonMap(APPROVED_KEY);
+      if (!(approved[cls.id] || []).includes(studentName)) {
+        const waiting = getJsonMap(WAITING_KEY);
+        const list = waiting[cls.id] || [];
+        if (!list.includes(studentName)) {
+          waiting[cls.id] = [...list, studentName];
+          setJsonMap(WAITING_KEY, waiting);
+        }
+        toast("Waiting for teacher approval…", { icon: <Clock className="w-4 h-4" /> });
+        return;
+      }
+    }
+    window.open(cls.link, "_blank", "noopener,noreferrer");
+  };
+
+  // ── Waiting-room approvals (staff side) ──
+  const [waitingMap, setWaitingMap] = useState(() => getJsonMap(WAITING_KEY));
+  useEffect(() => {
+    if (!isStaff) return;
+    const id = setInterval(() => setWaitingMap(getJsonMap(WAITING_KEY)), 4000);
+    return () => clearInterval(id);
+  }, [isStaff]);
+
+  const approveAttendee = (classId: string, name: string) => {
+    const approved = getJsonMap(APPROVED_KEY);
+    approved[classId] = Array.from(new Set([...(approved[classId] || []), name]));
+    setJsonMap(APPROVED_KEY, approved);
+    const waiting = getJsonMap(WAITING_KEY);
+    waiting[classId] = (waiting[classId] || []).filter(n => n !== name);
+    setJsonMap(WAITING_KEY, waiting);
+    setWaitingMap(waiting);
+    toast.success(`${name} approved`);
+  };
+  const denyAttendee = (classId: string, name: string) => {
+    const waiting = getJsonMap(WAITING_KEY);
+    waiting[classId] = (waiting[classId] || []).filter(n => n !== name);
+    setJsonMap(WAITING_KEY, waiting);
+    setWaitingMap(waiting);
+    toast(`${name} denied`);
+  };
+
   // Upload PDF resources directly
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const handleResourceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -495,17 +741,48 @@ function ScheduleTab() {
     setForm({ ...form, resources: form.resources.filter(r => r.id !== id) });
   };
 
+  const toggleEnrollment = (name: string) => {
+    setForm(f => ({
+      ...f,
+      enrolledStudents: f.enrolledStudents.includes(name)
+        ? f.enrolledStudents.filter(n => n !== name)
+        : [...f.enrolledStudents, name],
+    }));
+  };
+
+  const enrollableStudents = useMemo(() => {
+    if (form.form === "All Forms") return allStudents;
+    return allStudents.filter(s => s.form === form.form);
+  }, [allStudents, form.form]);
+
   const ClassCard = ({ cls, showDelete }: { cls: ScheduledClass; showDelete: boolean }) => {
     const reminded = reminders.includes(cls.id);
+    const platform = cls.platform || detectPlatform(cls.link);
+    const restricted = !!cls.enrolledStudents?.length;
+    const waiting = isStaff ? (waitingMap[cls.id] || []) : [];
+
     return (
       <Card key={cls.id}>
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-start justify-between gap-3 flex-wrap sm:flex-nowrap">
             <div className="flex-1 min-w-0">
-              <h4 className="font-medium text-sm">{cls.title}</h4>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="font-medium text-sm">{cls.title}</h4>
+                {restricted && (
+                  <Badge variant="outline" className="text-[10px] gap-1">
+                    <Lock className="w-2.5 h-2.5" /> Invite-only
+                  </Badge>
+                )}
+                {cls.waitingRoom && (
+                  <Badge variant="outline" className="text-[10px] gap-1">
+                    <ShieldCheck className="w-2.5 h-2.5" /> Waiting room
+                  </Badge>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                 <Badge variant="secondary" className="text-xs">{cls.subject}</Badge>
                 <Badge variant="outline" className="text-xs">{cls.form}</Badge>
+                <Badge variant="outline" className="text-xs">{PLATFORM_LABEL[platform]}</Badge>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
                   {new Date(cls.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
@@ -515,6 +792,7 @@ function ScheduleTab() {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">by {cls.teacher}</p>
+
               {cls.resources && cls.resources.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {cls.resources.map(r => (
@@ -523,10 +801,7 @@ function ScheduleTab() {
                       <span className="truncate max-w-[140px]">{r.title}</span>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (r.fileUrl) window.open(r.fileUrl, "_blank");
-                          else toast.error("File unavailable");
-                        }}
+                        onClick={() => openResource(r)}
                         className="ml-0.5 p-0.5 rounded hover:bg-background"
                         title="Open"
                       >
@@ -534,13 +809,7 @@ function ScheduleTab() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!r.fileUrl) return toast.error("File unavailable");
-                          const a = document.createElement("a");
-                          a.href = r.fileUrl;
-                          a.download = r.fileName || `${r.title}.pdf`;
-                          a.click();
-                        }}
+                        onClick={() => downloadResource(r)}
                         className="p-0.5 rounded hover:bg-background"
                         title="Download"
                       >
@@ -550,7 +819,26 @@ function ScheduleTab() {
                   ))}
                 </div>
               )}
+
+              {/* Staff: pending waiting-room approvals */}
+              {isStaff && cls.waitingRoom && waiting.length > 0 && (
+                <div className="mt-2 p-2 rounded-md border border-warning/40 bg-warning/5">
+                  <p className="text-[11px] font-semibold text-warning mb-1">
+                    Waiting for approval ({waiting.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {waiting.map(n => (
+                      <div key={n} className="inline-flex items-center gap-1 text-[10px] bg-background rounded border px-1.5 py-0.5">
+                        <span>{n}</span>
+                        <button onClick={() => approveAttendee(cls.id, n)} className="text-success font-bold px-1">✓</button>
+                        <button onClick={() => denyAttendee(cls.id, n)} className="text-destructive font-bold px-1">✕</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+
             <div className="flex items-center gap-1 flex-shrink-0">
               {!isStaff && (
                 <Button
@@ -558,18 +846,21 @@ function ScheduleTab() {
                   variant={reminded ? "default" : "outline"}
                   className="gap-1 text-xs"
                   onClick={() => toggleReminder(cls.id)}
-                  title={reminded ? "Reminder set" : "Remind me 10 min before"}
+                  title={reminded ? "Reminder set (5 min before)" : "Remind me 5 min before"}
                 >
                   {reminded ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
                 </Button>
               )}
-              <Button size="sm" variant="outline" className="gap-1 text-xs" asChild>
-                <a href={cls.link} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="w-3 h-3" /> Join
-                </a>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1 text-xs"
+                onClick={() => handleJoin(cls)}
+              >
+                <ExternalLink className="w-3 h-3" /> Join
               </Button>
               {showDelete && (
-                <Button size="sm" variant="ghost" onClick={() => deleteClass(cls.id)}>
+                <Button size="sm" variant="ghost" onClick={() => deleteClass(cls.id)} aria-label="Delete class">
                   <Trash2 className="w-3 h-3 text-destructive" />
                 </Button>
               )}
@@ -605,9 +896,9 @@ function ScheduleTab() {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Select value={formFilter} onValueChange={setFormFilter}>
-            <SelectTrigger className="w-[140px] h-9 text-xs">
+            <SelectTrigger className="w-[130px] h-9 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -631,29 +922,94 @@ function ScheduleTab() {
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="w-4 h-4" /> Schedule Class</Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
               <DialogHeader><DialogTitle>Schedule a Class</DialogTitle></DialogHeader>
               <div className="space-y-3 pt-2">
                 <Input placeholder="Class title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-                <Select value={form.subject} onValueChange={(v) => setForm({ ...form, subject: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {SUBJECTS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={form.form} onValueChange={(v) => setForm({ ...form, form: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select form/level" /></SelectTrigger>
-                  <SelectContent>
-                    {FORMS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select value={form.subject} onValueChange={(v) => setForm({ ...form, subject: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {SUBJECTS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Select value={form.form} onValueChange={(v) => setForm({ ...form, form: v, enrolledStudents: [] })}>
+                    <SelectTrigger><SelectValue placeholder="Select form/level" /></SelectTrigger>
+                    <SelectContent>
+                      {FORMS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
                   <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
                 </div>
-                <Input placeholder="Meeting link (auto-generated if empty)" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
 
-                {/* Upload Resources directly */}
+                {/* Platform */}
+                <div className="space-y-2">
+                  <Label className="text-xs font-medium text-muted-foreground">Meeting Platform</Label>
+                  <Select value={form.platform} onValueChange={(v: Platform) => setForm({ ...form, platform: v, link: "" })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="jitsi">Jitsi (built-in, no account)</SelectItem>
+                      <SelectItem value="google_meet">Google Meet</SelectItem>
+                      <SelectItem value="zoom">Zoom</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    placeholder={
+                      form.platform === "zoom" ? "Zoom link (https://zoom.us/...)"
+                      : form.platform === "google_meet" ? "Google Meet link (https://meet.google.com/...)"
+                      : "Jitsi link (auto-generated if empty)"
+                    }
+                    value={form.link}
+                    onChange={(e) => setForm({ ...form, link: e.target.value })}
+                  />
+                </div>
+
+                {/* Security */}
+                <div className="space-y-2 rounded-lg border p-3 bg-muted/30">
+                  <p className="text-xs font-semibold flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Access & Security
+                  </p>
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <Checkbox
+                      checked={form.waitingRoom}
+                      onCheckedChange={(v) => setForm({ ...form, waitingRoom: !!v })}
+                    />
+                    Require waiting-room approval
+                  </label>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1.5">
+                      Invite specific students (leave empty = open to whole {form.form === "All Forms" ? "school" : form.form})
+                    </p>
+                    {enrollableStudents.length === 0 ? (
+                      <p className="text-[11px] italic text-muted-foreground">No students registered for this form yet.</p>
+                    ) : (
+                      <ScrollArea className="max-h-32 border rounded-md p-2 bg-background">
+                        <div className="space-y-1">
+                          {enrollableStudents.map(s => (
+                            <label key={s.name} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-muted/50 rounded px-1 py-0.5">
+                              <Checkbox
+                                checked={form.enrolledStudents.includes(s.name)}
+                                onCheckedChange={() => toggleEnrollment(s.name)}
+                              />
+                              <span className="flex-1 truncate">{s.name}</span>
+                              <span className="text-[10px] text-muted-foreground">{s.form}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    )}
+                    {form.enrolledStudents.length > 0 && (
+                      <p className="text-[11px] text-primary mt-1">
+                        {form.enrolledStudents.length} student(s) invited
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Upload Resources */}
                 <div className="space-y-2">
                   <Label className="text-xs font-medium text-muted-foreground">
                     Upload Past Papers / Resources (PDF, optional)
@@ -689,6 +1045,7 @@ function ScheduleTab() {
                               type="button"
                               onClick={() => removeResource(r.id)}
                               className="p-0.5 rounded hover:bg-background flex-shrink-0"
+                              aria-label="Remove file"
                             >
                               <XIcon className="w-3 h-3 text-destructive" />
                             </button>
@@ -727,17 +1084,15 @@ function ScheduleTab() {
                 ) : (
                   <div className="space-y-1.5">
                     {dayClasses.map(c => (
-                      <a
+                      <button
                         key={c.id}
-                        href={c.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-[10px] p-1.5 rounded bg-primary/10 hover:bg-primary/20 border border-primary/20"
+                        onClick={() => handleJoin(c)}
+                        className="block w-full text-left text-[10px] p-1.5 rounded bg-primary/10 hover:bg-primary/20 border border-primary/20"
                       >
                         <div className="font-semibold truncate">{c.time}</div>
                         <div className="truncate">{c.subject}</div>
                         <div className="truncate text-muted-foreground">{c.form}</div>
-                      </a>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -915,7 +1270,7 @@ export default function OnlineClass() {
       <div>
         <h1 className="text-2xl font-serif font-bold">Online Class</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Live video rooms, scheduled classes, and subject chat rooms
+          Live video rooms, scheduled Zoom / Google Meet / Jitsi classes, and subject chat rooms
         </p>
       </div>
 

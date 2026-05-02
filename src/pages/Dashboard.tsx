@@ -81,9 +81,9 @@ export default function Dashboard() {
                     <p className="text-xs text-muted-foreground mt-0.5">by {cls.teacher}</p>
                   </div>
                   <Button size="sm" variant="default" className="gap-1 text-xs" asChild>
-                    <a href={cls.link} target="_blank" rel="noopener noreferrer">
+                    <Link to="/online-class">
                       <Video className="w-3 h-3" /> Join
-                    </a>
+                    </Link>
                   </Button>
                 </div>
               ))}

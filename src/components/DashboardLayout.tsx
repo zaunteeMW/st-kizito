@@ -1,10 +1,11 @@
 import { ReactNode, useState, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X, Users, BarChart3, Play, Video
+  LogOut, Menu, X, Users, BarChart3, Play, Video, Sun, Moon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
@@ -33,6 +34,7 @@ const staffNav = [
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { student, staff, logout, isStaff } = useAuth();
+  const { theme, toggle } = useTheme();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navItems = isStaff ? staffNav : studentNav;
@@ -61,12 +63,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="p-5 border-b flex items-center gap-3">
           <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain" />
           <span className="font-serif text-xl font-bold">St Kizito</span>
-          <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)}>
+          <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)} aria-label="Close menu">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map(({ path, label, icon: Icon }) => (
             <Link
               key={path}
@@ -96,7 +98,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="p-4 border-t">
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex items-center gap-3">
             <div className={cn("w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm", isStaff ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>
               {displayName?.charAt(0).toUpperCase()}
             </div>
@@ -105,9 +107,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <p className="text-xs text-muted-foreground">{roleLabel}</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={logout}>
-            <LogOut className="w-4 h-4" /> Sign Out
-          </Button>
         </div>
       </aside>
 
@@ -118,15 +117,36 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b bg-card flex items-center px-4 lg:px-6 gap-3 sticky top-0 z-30">
-          <button className="lg:hidden" onClick={() => setMobileOpen(true)}>
+        <header className="h-14 border-b bg-card flex items-center px-3 sm:px-4 lg:px-6 gap-3 sticky top-0 z-30">
+          <button className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
-          <h2 className="font-serif text-lg font-semibold">
+          <h2 className="font-serif text-base sm:text-lg font-semibold truncate">
             {navItems.find(n => n.path === location.pathname)?.label || "St Kizito Community School"}
           </h2>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggle}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={logout}
+              aria-label="Sign out"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </Button>
+          </div>
         </header>
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6 overflow-auto">
           {children}
         </main>
       </div>
