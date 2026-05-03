@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { DocumentReader } from "@/components/DocumentReader";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +27,7 @@ export default function Library() {
   const [bookForm, setBookForm] = useState<BookForm>(emptyForm);
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
 
   const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
 
@@ -229,7 +231,7 @@ export default function Library() {
                   <Badge variant="outline" className="text-xs">{book.category}</Badge>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
-                      if (book.fileUrl) window.open(book.fileUrl, "_blank");
+                      if (book.fileUrl) setReader({ url: book.fileUrl, name: `${book.title}.pdf`, title: book.title });
                       else toast.info("PDF not yet available.");
                     }}>
                       <BookOpen className="w-3 h-3" /> Read
@@ -261,6 +263,15 @@ export default function Library() {
           </div>
         </div>
       ))}
+      {reader && (
+        <DocumentReader
+          open={!!reader}
+          onOpenChange={(o) => !o && setReader(null)}
+          fileUrl={reader.url}
+          fileName={reader.name}
+          title={reader.title}
+        />
+      )}
     </div>
   );
 }

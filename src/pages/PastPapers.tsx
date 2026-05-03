@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { DocumentReader } from "@/components/DocumentReader";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getPapers, savePapers } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default function PastPapers() {
   const [paperForm, setPaperForm] = useState<PaperForm>(emptyForm);
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
 
   const persist = (updated: PastPaper[]) => { setPapersState(updated); savePapers(updated); };
 
@@ -212,7 +214,11 @@ export default function PastPapers() {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 gap-2" size="sm" onClick={() => {
-                  if (paper.fileUrl) window.open(paper.fileUrl, "_blank");
+                  if (paper.fileUrl) setReader({
+                    url: paper.fileUrl,
+                    name: `${paper.subject}_${paper.year}_${paper.term}.pdf`,
+                    title: `${paper.subject} ${paper.term} ${paper.year}`,
+                  });
                   else toast.info("Paper will be available soon!");
                 }}>
                   <BookOpen className="w-4 h-4" /> Read
@@ -242,6 +248,15 @@ export default function PastPapers() {
           </Card>
         ))}
       </div>
+      {reader && (
+        <DocumentReader
+          open={!!reader}
+          onOpenChange={(o) => !o && setReader(null)}
+          fileUrl={reader.url}
+          fileName={reader.name}
+          title={reader.title}
+        />
+      )}
     </div>
   );
 }
