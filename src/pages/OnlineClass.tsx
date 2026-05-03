@@ -1097,7 +1097,7 @@ function ScheduleTab() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept=".pdf,application/pdf"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       multiple
                       className="hidden"
                       onChange={handleResourceUpload}
