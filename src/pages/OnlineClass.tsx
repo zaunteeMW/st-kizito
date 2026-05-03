@@ -580,9 +580,7 @@ function ScheduleTab() {
     saveReminders(next);
   };
 
-  const buildAutoLink = (platform: Platform, subject: string) => {
-    const slug = `stkizito-${subject.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`;
-    if (platform === "jitsi") return `https://meet.jit.si/${slug}`;
+  const buildAutoLink = (platform: Platform, _subject: string) => {
     if (platform === "google_meet") return `https://meet.google.com/new`;
     return `https://zoom.us/start/videomeeting`;
   };
