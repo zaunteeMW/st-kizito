@@ -474,7 +474,7 @@ function ScheduleTab() {
   const [form, setForm] = useState({
     title: "", subject: "Mathematics", form: "All Forms",
     date: "", time: "", link: "",
-    platform: "jitsi" as Platform,
+    platform: "google_meet" as Platform,
     resources: [] as ResourceLink[],
     enrolledStudents: [] as string[],
     waitingRoom: false,
