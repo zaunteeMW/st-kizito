@@ -231,7 +231,7 @@ export default function Library() {
                   <Badge variant="outline" className="text-xs">{book.category}</Badge>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
-                      if (book.fileUrl) window.open(book.fileUrl, "_blank");
+                      if (book.fileUrl) setReader({ url: book.fileUrl, name: `${book.title}.pdf`, title: book.title });
                       else toast.info("PDF not yet available.");
                     }}>
                       <BookOpen className="w-3 h-3" /> Read
