@@ -67,6 +67,12 @@ interface ActiveRoomMeta {
   subject: string;
   teacher: string;
   startedAt: string;
+  platform: Platform;
+  link: string;
+  /** invite token required for students to join */
+  inviteToken: string;
+  /** allowed student names; empty = open to all */
+  invitedStudents?: string[];
 }
 
 const SUBJECTS = [
