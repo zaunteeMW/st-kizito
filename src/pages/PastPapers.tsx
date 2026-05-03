@@ -214,7 +214,11 @@ export default function PastPapers() {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 gap-2" size="sm" onClick={() => {
-                  if (paper.fileUrl) window.open(paper.fileUrl, "_blank");
+                  if (paper.fileUrl) setReader({
+                    url: paper.fileUrl,
+                    name: `${paper.subject}_${paper.year}_${paper.term}.pdf`,
+                    title: `${paper.subject} ${paper.term} ${paper.year}`,
+                  });
                   else toast.info("Paper will be available soon!");
                 }}>
                   <BookOpen className="w-4 h-4" /> Read
