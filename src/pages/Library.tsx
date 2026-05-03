@@ -27,6 +27,7 @@ export default function Library() {
   const [bookForm, setBookForm] = useState<BookForm>(emptyForm);
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
 
   const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
 
