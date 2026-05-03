@@ -879,7 +879,7 @@ function ScheduleTab() {
                       <span className="truncate max-w-[140px]">{r.title}</span>
                       <button
                         type="button"
-                        onClick={() => openResource(r)}
+                        onClick={() => setReader(r)}
                         className="ml-0.5 p-0.5 rounded hover:bg-background"
                         title="Open"
                       >
