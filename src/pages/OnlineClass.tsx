@@ -1210,6 +1210,15 @@ function ScheduleTab() {
           )}
         </>
       )}
+      {reader && (
+        <DocumentReader
+          open={!!reader}
+          onOpenChange={(o) => !o && setReader(null)}
+          fileUrl={reader.fileUrl}
+          fileName={reader.fileName}
+          title={reader.title}
+        />
+      )}
     </div>
   );
 }
