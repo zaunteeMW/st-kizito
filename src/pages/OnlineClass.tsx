@@ -210,9 +210,12 @@ function LiveRooms() {
   const { isStaff, staff, student } = useAuth();
   const [roomName, setRoomName] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
+  const [platform, setPlatform] = useState<Platform>("google_meet");
+  const [meetingLink, setMeetingLink] = useState("");
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [activeRooms, setActiveRooms] = useState(getActiveRooms);
   const [attendance, setAttendance] = useState<ReturnType<typeof getRoomAttendance>>([]);
+  const [tokenInput, setTokenInput] = useState("");
 
   const myName = isStaff ? (staff?.username || "Teacher") : (student?.name || "Student");
   const myRole: "student" | "staff" = isStaff ? "staff" : "student";
@@ -240,21 +243,64 @@ function LiveRooms() {
     };
   }, [activeRoom, myName, myRole]);
 
+  const validatePlatformLink = (p: Platform, link: string) =>
+    p === "zoom" ? /zoom\.us|zoom\.com/i.test(link) : /meet\.google\.com/i.test(link);
+
   const createRoom = () => {
+    if (!meetingLink.trim()) {
+      toast.error(`Paste a ${PLATFORM_LABEL[platform]} link to start the room`);
+      return;
+    }
+    if (!validatePlatformLink(platform, meetingLink.trim())) {
+      toast.error(`Link doesn't look like a valid ${PLATFORM_LABEL[platform]} URL`);
+      return;
+    }
     const name = roomName.trim() || `${selectedSubject}-class`;
-    const slug = name.replace(/\s+/g, "-").toLowerCase();
+    const slug = `${name.replace(/\s+/g, "-").toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
+    const inviteToken = Math.random().toString(36).slice(2, 10).toUpperCase();
     saveActiveRoom({
       slug,
       subject: selectedSubject,
       teacher: staff?.username || "Teacher",
       startedAt: new Date().toISOString(),
+      platform,
+      link: meetingLink.trim(),
+      inviteToken,
     });
     setActiveRoom(slug);
     setRoomName("");
-    toast.success(`Live room "${name}" started!`);
+    setMeetingLink("");
+    setActiveRooms(getActiveRooms());
+    toast.success(`Live room "${name}" started — invite code: ${inviteToken}`);
   };
 
-  const joinRoom = (slug: string) => setActiveRoom(slug);
+  const joinRoom = (slug: string) => {
+    const all = getActiveRooms();
+    const meta = all[slug];
+    if (!meta) {
+      toast.error("Room is no longer active");
+      return;
+    }
+    // Staff can always enter their rooms
+    if (!isStaff) {
+      // If invitedStudents list exists, name must be on it
+      if (meta.invitedStudents?.length && !meta.invitedStudents.includes(myName)) {
+        toast.error("You are not invited to this class");
+        return;
+      }
+      // Require invite token
+      const stored = sessionStorage.getItem(`room_token_${slug}`);
+      if (stored !== meta.inviteToken) {
+        if (tokenInput.trim().toUpperCase() !== meta.inviteToken) {
+          toast.error("Enter the invite code from your teacher to join");
+          return;
+        }
+        sessionStorage.setItem(`room_token_${slug}`, meta.inviteToken);
+      }
+    }
+    setTokenInput("");
+    setActiveRoom(slug);
+  };
 
   const leaveActive = () => {
     if (activeRoom) {
@@ -276,8 +322,8 @@ function LiveRooms() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
             </span>
-            <h3 className="font-semibold text-base sm:text-lg truncate">Live: {activeRoom}</h3>
-            {meta && <Badge variant="secondary" className="hidden sm:inline-flex">{meta.subject}</Badge>}
+            <h3 className="font-semibold text-base sm:text-lg truncate">Live: {meta?.subject || activeRoom}</h3>
+            {meta && <Badge variant="secondary" className="hidden sm:inline-flex">{PLATFORM_LABEL[meta.platform]}</Badge>}
           </div>
           <Button variant="outline" size="sm" onClick={leaveActive}>
             {isStaff ? "End Room" : "Leave Room"}
@@ -285,16 +331,34 @@ function LiveRooms() {
         </div>
 
         <div className="grid lg:grid-cols-[1fr_240px] gap-3">
-          <div className="aspect-video bg-muted rounded-lg overflow-hidden border">
-            <iframe
-              src={`https://meet.jit.si/${activeRoom}?lang=en`}
-              allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
-              className="w-full h-full"
-              title="Live class video"
-            />
-          </div>
+          <Card className="flex flex-col items-center justify-center p-6 sm:p-10 text-center min-h-[280px]">
+            <Video className="w-10 h-10 text-primary mb-3" />
+            <h4 className="text-lg font-semibold">Join the {meta ? PLATFORM_LABEL[meta.platform] : "meeting"}</h4>
+            <p className="text-sm text-muted-foreground mt-1 max-w-md">
+              For best video and audio quality, this class opens in {meta ? PLATFORM_LABEL[meta.platform] : "your meeting app"}.
+              Your attendance is being tracked here.
+            </p>
+            {meta && (
+              <>
+                <Button
+                  size="lg"
+                  className="mt-5 gap-2"
+                  onClick={() => window.open(meta.link, "_blank", "noopener,noreferrer")}
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Open {PLATFORM_LABEL[meta.platform]}
+                </Button>
+                {isStaff && (
+                  <div className="mt-4 text-xs text-muted-foreground">
+                    Share invite code with students:{" "}
+                    <span className="font-mono font-semibold text-foreground">{meta.inviteToken}</span>
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
 
-          {/* Attendance panel — visible to everyone but designed for teacher monitoring */}
+          {/* Attendance panel */}
           <Card className="flex flex-col max-h-[60vh]">
             <CardHeader className="py-3 px-3 border-b">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -334,7 +398,6 @@ function LiveRooms() {
   }
 
   const liveSlugs = Object.values(activeRooms);
-  const liveBySubject = new Map(liveSlugs.map(r => [r.subject, r]));
 
   return (
     <div className="space-y-6">
@@ -356,32 +419,57 @@ function LiveRooms() {
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              {liveSlugs.map((r) => (
-                <button
-                  key={r.slug}
-                  onClick={() => joinRoom(r.slug)}
-                  className="flex items-center gap-3 p-3 rounded-lg border hover:border-primary hover:bg-accent/50 transition text-left"
-                >
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                      {initials(r.teacher)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium truncate">{r.subject}</span>
-                      <span className="relative flex h-2 w-2 flex-shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                      </span>
+              {liveSlugs.map((r) => {
+                const invited = !r.invitedStudents?.length || (!!student && r.invitedStudents.includes(student.name));
+                return (
+                  <div key={r.slug} className="flex flex-col gap-2 p-3 rounded-lg border hover:border-primary transition">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9">
+                        <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                          {initials(r.teacher)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium truncate">{r.subject}</span>
+                          <span className="relative flex h-2 w-2 flex-shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                          </span>
+                          <Badge variant="outline" className="text-[10px]">{PLATFORM_LABEL[r.platform]}</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {r.teacher} • {new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {r.teacher} • started {new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </p>
+                    {!isStaff && invited && (
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Invite code"
+                          value={tokenInput}
+                          onChange={(e) => setTokenInput(e.target.value)}
+                          className="h-8 text-xs flex-1"
+                        />
+                        <Button size="sm" onClick={() => joinRoom(r.slug)} className="h-8 text-xs gap-1">
+                          <Lock className="w-3 h-3" /> Join
+                        </Button>
+                      </div>
+                    )}
+                    {(isStaff || !invited) && (
+                      <Button
+                        size="sm"
+                        variant={invited ? "default" : "outline"}
+                        onClick={() => invited ? joinRoom(r.slug) : toast.error("You are not invited to this class")}
+                        className="h-8 text-xs"
+                        disabled={!invited && !isStaff}
+                      >
+                        {isStaff ? "Enter Room" : "Not Invited"}
+                      </Button>
+                    )}
                   </div>
-                  <Badge variant="outline" className="text-[10px]">JOIN</Badge>
-                </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -392,71 +480,54 @@ function LiveRooms() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Video className="w-4 h-4" /> Create a Live Room
+              <Video className="w-4 h-4" /> Start a Live Class
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                <SelectTrigger className="w-full sm:w-48"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Input
-                placeholder="Room name (optional)"
-                value={roomName}
-                onChange={(e) => setRoomName(e.target.value)}
-                className="flex-1"
-              />
-              <Button onClick={createRoom} className="gap-2">
-                <Plus className="w-4 h-4" /> Go Live
-              </Button>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Subject</Label>
+                <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Platform</Label>
+                <Select value={platform} onValueChange={(v: Platform) => setPlatform(v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="google_meet">Google Meet</SelectItem>
+                    <SelectItem value="zoom">Zoom</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+            <Input
+              placeholder="Room name (optional)"
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+            />
+            <Input
+              placeholder={
+                platform === "zoom"
+                  ? "Paste your Zoom meeting link (https://zoom.us/...)"
+                  : "Paste your Google Meet link (https://meet.google.com/...)"
+              }
+              value={meetingLink}
+              onChange={(e) => setMeetingLink(e.target.value)}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Tip: open {PLATFORM_LABEL[platform]} in another tab, start a meeting, then paste the link here. A unique invite code will be generated for your students.
+            </p>
+            <Button onClick={createRoom} className="gap-2 w-full sm:w-auto">
+              <Plus className="w-4 h-4" /> Go Live
+            </Button>
           </CardContent>
         </Card>
       )}
-
-      {/* Quick join by subject */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Quick Join by Subject</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-            {SUBJECTS.map((s) => {
-              const live = liveBySubject.get(s);
-              const slug = live?.slug || `stkizito-${s.toLowerCase().replace(/\s+/g, "-")}`;
-              return (
-                <button
-                  key={s}
-                  onClick={() => joinRoom(slug)}
-                  className={`group relative flex flex-col items-start gap-1 p-3 rounded-lg border text-left transition ${
-                    live ? "border-primary/40 bg-primary/5 hover:bg-primary/10" : "hover:bg-accent/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <Users className="w-4 h-4 text-muted-foreground" />
-                    {live && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-red-600">
-                        <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                        </span>
-                        LIVE
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-sm font-medium">{s}</span>
-                  <span className="text-[10px] text-muted-foreground truncate w-full">
-                    {live ? `${live.teacher} hosting` : "Tap to enter"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
