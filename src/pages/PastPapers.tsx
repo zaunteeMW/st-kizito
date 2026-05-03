@@ -248,6 +248,15 @@ export default function PastPapers() {
           </Card>
         ))}
       </div>
+      {reader && (
+        <DocumentReader
+          open={!!reader}
+          onOpenChange={(o) => !o && setReader(null)}
+          fileUrl={reader.url}
+          fileName={reader.name}
+          title={reader.title}
+        />
+      )}
     </div>
   );
 }
