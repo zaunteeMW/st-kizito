@@ -263,6 +263,15 @@ export default function Library() {
           </div>
         </div>
       ))}
+      {reader && (
+        <DocumentReader
+          open={!!reader}
+          onOpenChange={(o) => !o && setReader(null)}
+          fileUrl={reader.url}
+          fileName={reader.name}
+          title={reader.title}
+        />
+      )}
     </div>
   );
 }
