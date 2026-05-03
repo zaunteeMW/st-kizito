@@ -78,7 +78,6 @@ const SUBJECTS = [
 const FORMS = ["All Forms", "Form 1", "Form 2", "Form 3", "Form 4"];
 
 const PLATFORM_LABEL: Record<Platform, string> = {
-  jitsi: "Jitsi (built-in)",
   google_meet: "Google Meet",
   zoom: "Zoom",
 };
