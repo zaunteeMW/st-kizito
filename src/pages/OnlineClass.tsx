@@ -781,8 +781,12 @@ function ScheduleTab() {
 
     const newResources: ResourceLink[] = [];
     for (const file of files) {
-      if (file.type !== "application/pdf") {
-        toast.error(`${file.name}: only PDF files allowed`);
+      const okType =
+        file.type === "application/pdf" ||
+        file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        /\.(pdf|docx?|)$/i.test(file.name);
+      if (!okType) {
+        toast.error(`${file.name}: only PDF or Word (.doc/.docx) files allowed`);
         continue;
       }
       if (file.size > 10 * 1024 * 1024) {
@@ -797,7 +801,7 @@ function ScheduleTab() {
       });
       newResources.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        title: file.name.replace(/\.pdf$/i, ""),
+        title: file.name.replace(/\.(pdf|docx?)$/i, ""),
         fileName: file.name,
         fileUrl: dataUrl,
         size: file.size,
