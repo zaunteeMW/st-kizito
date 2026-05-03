@@ -539,6 +539,7 @@ function ScheduleTab() {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"list" | "calendar">("list");
   const [reminders, setRemindersState] = useState<string[]>(getReminders);
+  const [reader, setReader] = useState<ResourceLink | null>(null);
 
   const studentForm = student?.form || "";
   const studentName = student?.name || "";
