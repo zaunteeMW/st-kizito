@@ -25,7 +25,7 @@ import {
   Upload, Download, X as XIcon, Lock, ShieldCheck, UserCheck,
 } from "lucide-react";
 
-type Platform = "jitsi" | "google_meet" | "zoom";
+type Platform = "google_meet" | "zoom";
 
 interface ResourceLink {
   id: string;
