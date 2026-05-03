@@ -158,8 +158,7 @@ function initials(name: string) {
 
 function detectPlatform(link: string): Platform {
   if (/zoom\.us|zoom\.com/i.test(link)) return "zoom";
-  if (/meet\.google\.com/i.test(link)) return "google_meet";
-  return "jitsi";
+  return "google_meet";
 }
 
 /** Convert a base64 data URL to a same-origin blob URL so Chrome doesn't block it. */
