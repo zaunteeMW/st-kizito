@@ -622,7 +622,7 @@ function ScheduleTab() {
     saveScheduledClasses(updated);
     setForm({
       title: "", subject: "Mathematics", form: "All Forms",
-      date: "", time: "", link: "", platform: "jitsi",
+      date: "", time: "", link: "", platform: "google_meet",
       resources: [], enrolledStudents: [], waitingRoom: false,
     });
     setOpen(false);
