@@ -947,16 +947,15 @@ function ScheduleTab() {
                   <Select value={form.platform} onValueChange={(v: Platform) => setForm({ ...form, platform: v, link: "" })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="jitsi">Jitsi (built-in, no account)</SelectItem>
                       <SelectItem value="google_meet">Google Meet</SelectItem>
                       <SelectItem value="zoom">Zoom</SelectItem>
                     </SelectContent>
                   </Select>
                   <Input
                     placeholder={
-                      form.platform === "zoom" ? "Zoom link (https://zoom.us/...)"
-                      : form.platform === "google_meet" ? "Google Meet link (https://meet.google.com/...)"
-                      : "Jitsi link (auto-generated if empty)"
+                      form.platform === "zoom"
+                        ? "Zoom link (https://zoom.us/...)"
+                        : "Google Meet link (https://meet.google.com/...)"
                     }
                     value={form.link}
                     onChange={(e) => setForm({ ...form, link: e.target.value })}
