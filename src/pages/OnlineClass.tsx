@@ -1265,7 +1265,7 @@ export default function OnlineClass() {
       <div>
         <h1 className="text-2xl font-serif font-bold">Online Class</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Live video rooms, scheduled Zoom / Google Meet / Jitsi classes, and subject chat rooms
+          Secure Google Meet & Zoom classes, scheduled sessions, and subject chat rooms
         </p>
       </div>
 
