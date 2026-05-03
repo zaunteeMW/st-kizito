@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { DocumentReader } from "@/components/DocumentReader";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getPapers, savePapers } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
