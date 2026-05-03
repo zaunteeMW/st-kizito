@@ -1104,7 +1104,7 @@ function ScheduleTab() {
                     />
                     <Upload className="w-5 h-5 mx-auto text-muted-foreground" />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Click to upload PDF(s) — max 10 MB each
+                      Click to upload PDF or Word (.docx) — max 10 MB each
                     </p>
                   </div>
                   {form.resources.length > 0 && (
