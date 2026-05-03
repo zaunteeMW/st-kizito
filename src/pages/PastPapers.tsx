@@ -26,6 +26,7 @@ export default function PastPapers() {
   const [paperForm, setPaperForm] = useState<PaperForm>(emptyForm);
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
 
   const persist = (updated: PastPaper[]) => { setPapersState(updated); savePapers(updated); };
 
