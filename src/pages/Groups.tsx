@@ -135,19 +135,47 @@ export default function Groups() {
     <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold">Discussion Groups</h1>
-        <p className="text-muted-foreground mt-1">Join study groups and collaborate with classmates.</p>
+        <p className="text-muted-foreground mt-1">
+          {isStaff
+            ? "All class discussion groups."
+            : studentForm
+              ? `Groups for ${studentForm} and school-wide discussions.`
+              : "Join study groups and collaborate with classmates."}
+        </p>
       </div>
 
       {!active ? (
+        visibleGroups.length === 0 ? (
+          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">
+            No discussion groups available for your class yet.
+          </CardContent></Card>
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {discussions.map(group => (
-            <Card key={group.id} className="border-2 hover:shadow-md transition-shadow cursor-pointer" onClick={() => setActiveGroup(group.id)}>
+          {visibleGroups.map(group => {
+            const groupForm = GROUP_FORMS[group.id] || "All Forms";
+            const live = isActive(group.id);
+            return (
+            <Card key={group.id} className="border-2 hover:shadow-md transition-shadow cursor-pointer relative" onClick={() => setActiveGroup(group.id)}>
               <CardContent className="p-5 space-y-3">
-                <div className={`w-12 h-12 rounded-xl ${group.color} text-primary-foreground flex items-center justify-center`}>
-                  <MessageCircle className="w-6 h-6" />
+                <div className="flex items-start justify-between gap-2">
+                  <div className={`w-12 h-12 rounded-xl ${group.color} text-primary-foreground flex items-center justify-center`}>
+                    <MessageCircle className="w-6 h-6" />
+                  </div>
+                  {live && (
+                    <Badge className="gap-1.5 bg-success text-white border-0">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                      </span>
+                      Active Now
+                    </Badge>
+                  )}
                 </div>
                 <div>
-                  <p className="font-semibold">{group.name}</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-semibold">{group.name}</p>
+                    <Badge variant="outline" className="text-[10px]">{groupForm}</Badge>
+                  </div>
                   <p className="text-sm text-muted-foreground mt-1">{group.description}</p>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -157,8 +185,9 @@ export default function Groups() {
                 <Button size="sm" className="w-full">Join Discussion</Button>
               </CardContent>
             </Card>
-          ))}
+          );})}
         </div>
+        )
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
