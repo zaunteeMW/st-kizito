@@ -937,11 +937,10 @@ function ScheduleTab() {
               )}
               <Button
                 size="sm"
-                variant="outline"
                 className="gap-1 text-xs"
                 onClick={() => handleJoin(cls)}
               >
-                <ExternalLink className="w-3 h-3" /> Join
+                <Video className="w-3 h-3" /> Join Class
               </Button>
               {showDelete && (
                 <Button size="sm" variant="ghost" onClick={() => deleteClass(cls.id)} aria-label="Delete class">
