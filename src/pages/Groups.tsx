@@ -43,16 +43,25 @@ const GROUP_FORMS: Record<string, string> = {
 };
 
 export default function Groups() {
-  const { student, isStaff } = useAuth();
+  const { student, staff, isStaff } = useAuth();
   const studentForm = student?.form || "";
+  const creatorName = isStaff ? (staff?.username || "Staff") : (student?.name || "Student");
+
+  const [customGroups, setCustomGroups] = useState(getCustomGroups);
+  const refreshCustom = () => setCustomGroups(getCustomGroups());
+
+  const allGroups = useMemo(() => {
+    const builtIns = discussions.map(d => ({
+      ...d,
+      form: GROUP_FORMS[d.id] || "All Forms",
+    }));
+    return [...builtIns, ...customGroups];
+  }, [customGroups]);
 
   const visibleGroups = useMemo(() => {
-    if (isStaff) return discussions;
-    return discussions.filter(g => {
-      const f = GROUP_FORMS[g.id] || "All Forms";
-      return f === "All Forms" || f === studentForm;
-    });
-  }, [isStaff, studentForm]);
+    if (isStaff) return allGroups;
+    return allGroups.filter(g => g.form === "All Forms" || g.form === studentForm);
+  }, [allGroups, isStaff, studentForm]);
 
   const [activity, setActivityState] = useState<Record<string, string>>(getActivity);
   useEffect(() => {
@@ -74,7 +83,35 @@ export default function Groups() {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewingResource, setViewingResource] = useState<SharedResource | null>(null);
 
-  const active = discussions.find(d => d.id === activeGroup);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newForm, setNewForm] = useState<string>(studentForm || "All Forms");
+  const [newDesc, setNewDesc] = useState("");
+
+  const handleCreateGroup = () => {
+    const name = newName.trim();
+    if (!name) { toast.error("Group name is required."); return; }
+    if (!newForm) { toast.error("Select a class."); return; }
+    const existing = allGroups.map(g => ({ name: g.name, form: g.form }));
+    if (isDuplicateGroup(name, newForm, existing)) {
+      toast.error("A group with this name already exists for that class.");
+      return;
+    }
+    addCustomGroup({
+      id: `c-${Date.now()}`,
+      name,
+      description: newDesc.trim() || `Discussion group for ${newForm}`,
+      form: newForm,
+      createdBy: creatorName,
+      color: COLOR_CYCLE[Math.floor(Math.random() * COLOR_CYCLE.length)],
+    });
+    refreshCustom();
+    setCreateOpen(false);
+    setNewName(""); setNewDesc("");
+    toast.success(`Group "${name}" created.`);
+  };
+
+  const active = allGroups.find(d => d.id === activeGroup);
 
   const sendMessage = () => {
     if (!message.trim() || !activeGroup) return;
