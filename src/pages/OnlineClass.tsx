@@ -660,7 +660,12 @@ function ScheduleTab() {
   };
 
   const buildAutoLink = (platform: Platform, _subject: string) => {
-    if (platform === "google_meet") return `https://meet.google.com/new`;
+    if (platform === "google_meet") {
+      // Google Meet "lookup" links: meet.google.com/lookup/<random> creates a stable
+      // shareable room — every invited student joins the same meeting.
+      const code = Math.random().toString(36).slice(2, 12);
+      return `https://meet.google.com/lookup/${code}`;
+    }
     return `https://zoom.us/start/videomeeting`;
   };
 
