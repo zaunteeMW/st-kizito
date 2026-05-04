@@ -5,7 +5,7 @@ import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
-  LogOut, Menu, X, Users, BarChart3, Play, Video, Sun, Moon,
+  LogOut, Menu, X, Users, BarChart3, Play, Video, Sun, Moon, Palette,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
@@ -129,10 +129,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               variant="ghost"
               size="icon"
               onClick={toggle}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              title={theme === "dark" ? "Light mode" : "Dark mode"}
+              aria-label={`Theme: ${theme}. Click to switch.`}
+              title={`Theme: ${theme} — click for next`}
             >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : theme === "peach" ? <Palette className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
             <Button
               variant="outline"

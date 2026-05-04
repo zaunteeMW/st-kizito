@@ -660,7 +660,12 @@ function ScheduleTab() {
   };
 
   const buildAutoLink = (platform: Platform, _subject: string) => {
-    if (platform === "google_meet") return `https://meet.google.com/new`;
+    if (platform === "google_meet") {
+      // Google Meet "lookup" links: meet.google.com/lookup/<random> creates a stable
+      // shareable room — every invited student joins the same meeting.
+      const code = Math.random().toString(36).slice(2, 12);
+      return `https://meet.google.com/lookup/${code}`;
+    }
     return `https://zoom.us/start/videomeeting`;
   };
 
@@ -932,11 +937,10 @@ function ScheduleTab() {
               )}
               <Button
                 size="sm"
-                variant="outline"
                 className="gap-1 text-xs"
                 onClick={() => handleJoin(cls)}
               >
-                <ExternalLink className="w-3 h-3" /> Join
+                <Video className="w-3 h-3" /> Join Class
               </Button>
               {showDelete && (
                 <Button size="sm" variant="ghost" onClick={() => deleteClass(cls.id)} aria-label="Delete class">
@@ -1037,12 +1041,17 @@ function ScheduleTab() {
                   <Input
                     placeholder={
                       form.platform === "zoom"
-                        ? "Zoom link (https://zoom.us/...)"
-                        : "Google Meet link (https://meet.google.com/...)"
+                        ? "Zoom link (optional — paste your own)"
+                        : "Google Meet link (leave empty to auto-generate)"
                     }
                     value={form.link}
                     onChange={(e) => setForm({ ...form, link: e.target.value })}
                   />
+                  {form.platform === "google_meet" && !form.link && (
+                    <p className="text-[11px] text-muted-foreground">
+                      A unique Google Meet room will be auto-generated and shared only with invited students.
+                    </p>
+                  )}
                 </div>
 
                 {/* Security */}
