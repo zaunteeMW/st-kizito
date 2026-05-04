@@ -1041,12 +1041,17 @@ function ScheduleTab() {
                   <Input
                     placeholder={
                       form.platform === "zoom"
-                        ? "Zoom link (https://zoom.us/...)"
-                        : "Google Meet link (https://meet.google.com/...)"
+                        ? "Zoom link (optional — paste your own)"
+                        : "Google Meet link (leave empty to auto-generate)"
                     }
                     value={form.link}
                     onChange={(e) => setForm({ ...form, link: e.target.value })}
                   />
+                  {form.platform === "google_meet" && !form.link && (
+                    <p className="text-[11px] text-muted-foreground">
+                      A unique Google Meet room will be auto-generated and shared only with invited students.
+                    </p>
+                  )}
                 </div>
 
                 {/* Security */}
