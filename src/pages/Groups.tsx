@@ -175,28 +175,75 @@ export default function Groups() {
       ? (res.item as Book).title
       : `${(res.item as PastPaper).subject} (${(res.item as PastPaper).year})`;
 
+  const CreateGroupDialog = (
+    <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="gap-2">
+          <PlusCircle className="w-4 h-4" /> Create Group
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Create Discussion Group</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="g-name">Group name</Label>
+            <Input id="g-name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Form 3 Biology Study" maxLength={60} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Class</Label>
+            <Select value={newForm} onValueChange={setNewForm}>
+              <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+              <SelectContent>
+                {(isStaff ? FORM_OPTIONS : [studentForm, "All Forms"].filter(Boolean) as string[]).map(f => (
+                  <SelectItem key={f} value={f}>{f}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="g-desc">Description (optional)</Label>
+            <Textarea id="g-desc" value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="What is this group about?" maxLength={200} rows={3} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+          <Button onClick={handleCreateGroup}>Create</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className="space-y-6 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold">Discussion Groups</h1>
-        <p className="text-muted-foreground mt-1">
-          {isStaff
-            ? "All class discussion groups."
-            : studentForm
-              ? `Groups for ${studentForm} and school-wide discussions.`
-              : "Join study groups and collaborate with classmates."}
-        </p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Discussion Groups</h1>
+          <p className="text-muted-foreground mt-1">
+            {isStaff
+              ? "All class discussion groups."
+              : studentForm
+                ? `Groups for ${studentForm} and school-wide discussions.`
+                : "Join study groups and collaborate with classmates."}
+          </p>
+        </div>
+        {!active && CreateGroupDialog}
       </div>
 
       {!active ? (
         visibleGroups.length === 0 ? (
-          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No discussion groups available for your class yet.
-          </CardContent></Card>
+          <Card>
+            <CardContent className="p-8 text-center space-y-3">
+              <MessageCircle className="w-10 h-10 mx-auto text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">No group yet for {studentForm || "your class"} – Create one</p>
+              <Button onClick={() => setCreateOpen(true)} className="gap-2">
+                <PlusCircle className="w-4 h-4" /> Create Group
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleGroups.map(group => {
-            const groupForm = GROUP_FORMS[group.id] || "All Forms";
+            const groupForm = group.form;
             const live = isActive(group.id);
             return (
             <Card key={group.id} className="border-2 hover:shadow-md transition-shadow cursor-pointer relative" onClick={() => setActiveGroup(group.id)}>
