@@ -1,14 +1,21 @@
 import { useState, useEffect, useMemo } from "react";
-import { discussions, books, pastPapers, type Book, type PastPaper } from "@/lib/data";
+import { discussions, books, pastPapers, type Book, type PastPaper, type Discussion } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft } from "lucide-react";
+import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
+import { getCustomGroups, addCustomGroup, isDuplicateGroup } from "@/lib/groups-store";
+
+const FORM_OPTIONS = ["Form 1", "Form 2", "Form 3", "Form 4", "All Forms"];
+const COLOR_CYCLE = ["bg-primary", "bg-secondary", "bg-accent", "bg-info", "bg-success"];
 
 interface SharedResource {
   type: "book" | "paper";
