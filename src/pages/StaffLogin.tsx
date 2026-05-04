@@ -34,7 +34,7 @@ const StaffLogin = ({ onBack }: StaffLoginProps) => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center space-y-3">
-          <img src={schoolLogo} alt="St Kizito Community School" className="w-20 h-20 mx-auto object-contain" />
+          <img src={schoolLogo} alt="St Kizito Community School" className="w-20 h-20 mx-auto object-contain theme-logo" />
           <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
           <div className="flex items-center justify-center gap-2 text-primary">
             <Shield className="w-5 h-5" />
