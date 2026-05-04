@@ -75,6 +75,8 @@ export default function Groups() {
       ...prev,
       [activeGroup]: [...(prev[activeGroup] || []), { text: message, time: new Date().toLocaleTimeString() }]
     }));
+    recordActivity(activeGroup);
+    setActivityState(getActivity());
     setMessage("");
   };
 
