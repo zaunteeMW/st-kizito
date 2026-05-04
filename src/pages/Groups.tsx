@@ -1,14 +1,21 @@
 import { useState, useEffect, useMemo } from "react";
-import { discussions, books, pastPapers, type Book, type PastPaper } from "@/lib/data";
+import { discussions, books, pastPapers, type Book, type PastPaper, type Discussion } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft } from "lucide-react";
+import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
+import { getCustomGroups, addCustomGroup, isDuplicateGroup } from "@/lib/groups-store";
+
+const FORM_OPTIONS = ["Form 1", "Form 2", "Form 3", "Form 4", "All Forms"];
+const COLOR_CYCLE = ["bg-primary", "bg-secondary", "bg-accent", "bg-info", "bg-success"];
 
 interface SharedResource {
   type: "book" | "paper";
@@ -36,16 +43,25 @@ const GROUP_FORMS: Record<string, string> = {
 };
 
 export default function Groups() {
-  const { student, isStaff } = useAuth();
+  const { student, staff, isStaff } = useAuth();
   const studentForm = student?.form || "";
+  const creatorName = isStaff ? (staff?.username || "Staff") : (student?.name || "Student");
+
+  const [customGroups, setCustomGroups] = useState(getCustomGroups);
+  const refreshCustom = () => setCustomGroups(getCustomGroups());
+
+  const allGroups = useMemo(() => {
+    const builtIns = discussions.map(d => ({
+      ...d,
+      form: GROUP_FORMS[d.id] || "All Forms",
+    }));
+    return [...builtIns, ...customGroups];
+  }, [customGroups]);
 
   const visibleGroups = useMemo(() => {
-    if (isStaff) return discussions;
-    return discussions.filter(g => {
-      const f = GROUP_FORMS[g.id] || "All Forms";
-      return f === "All Forms" || f === studentForm;
-    });
-  }, [isStaff, studentForm]);
+    if (isStaff) return allGroups;
+    return allGroups.filter(g => g.form === "All Forms" || g.form === studentForm);
+  }, [allGroups, isStaff, studentForm]);
 
   const [activity, setActivityState] = useState<Record<string, string>>(getActivity);
   useEffect(() => {
@@ -67,7 +83,35 @@ export default function Groups() {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewingResource, setViewingResource] = useState<SharedResource | null>(null);
 
-  const active = discussions.find(d => d.id === activeGroup);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newForm, setNewForm] = useState<string>(studentForm || "All Forms");
+  const [newDesc, setNewDesc] = useState("");
+
+  const handleCreateGroup = () => {
+    const name = newName.trim();
+    if (!name) { toast.error("Group name is required."); return; }
+    if (!newForm) { toast.error("Select a class."); return; }
+    const existing = allGroups.map(g => ({ name: g.name, form: g.form }));
+    if (isDuplicateGroup(name, newForm, existing)) {
+      toast.error("A group with this name already exists for that class.");
+      return;
+    }
+    addCustomGroup({
+      id: `c-${Date.now()}`,
+      name,
+      description: newDesc.trim() || `Discussion group for ${newForm}`,
+      form: newForm,
+      createdBy: creatorName,
+      color: COLOR_CYCLE[Math.floor(Math.random() * COLOR_CYCLE.length)],
+    });
+    refreshCustom();
+    setCreateOpen(false);
+    setNewName(""); setNewDesc("");
+    toast.success(`Group "${name}" created.`);
+  };
+
+  const active = allGroups.find(d => d.id === activeGroup);
 
   const sendMessage = () => {
     if (!message.trim() || !activeGroup) return;
@@ -131,28 +175,75 @@ export default function Groups() {
       ? (res.item as Book).title
       : `${(res.item as PastPaper).subject} (${(res.item as PastPaper).year})`;
 
+  const CreateGroupDialog = (
+    <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="gap-2">
+          <PlusCircle className="w-4 h-4" /> Create Group
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Create Discussion Group</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="g-name">Group name</Label>
+            <Input id="g-name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Form 3 Biology Study" maxLength={60} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Class</Label>
+            <Select value={newForm} onValueChange={setNewForm}>
+              <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+              <SelectContent>
+                {(isStaff ? FORM_OPTIONS : [studentForm, "All Forms"].filter(Boolean) as string[]).map(f => (
+                  <SelectItem key={f} value={f}>{f}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="g-desc">Description (optional)</Label>
+            <Textarea id="g-desc" value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="What is this group about?" maxLength={200} rows={3} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+          <Button onClick={handleCreateGroup}>Create</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className="space-y-6 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold">Discussion Groups</h1>
-        <p className="text-muted-foreground mt-1">
-          {isStaff
-            ? "All class discussion groups."
-            : studentForm
-              ? `Groups for ${studentForm} and school-wide discussions.`
-              : "Join study groups and collaborate with classmates."}
-        </p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Discussion Groups</h1>
+          <p className="text-muted-foreground mt-1">
+            {isStaff
+              ? "All class discussion groups."
+              : studentForm
+                ? `Groups for ${studentForm} and school-wide discussions.`
+                : "Join study groups and collaborate with classmates."}
+          </p>
+        </div>
+        {!active && CreateGroupDialog}
       </div>
 
       {!active ? (
         visibleGroups.length === 0 ? (
-          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No discussion groups available for your class yet.
-          </CardContent></Card>
+          <Card>
+            <CardContent className="p-8 text-center space-y-3">
+              <MessageCircle className="w-10 h-10 mx-auto text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">No group yet for {studentForm || "your class"} – Create one</p>
+              <Button onClick={() => setCreateOpen(true)} className="gap-2">
+                <PlusCircle className="w-4 h-4" /> Create Group
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleGroups.map(group => {
-            const groupForm = GROUP_FORMS[group.id] || "All Forms";
+            const groupForm = group.form;
             const live = isActive(group.id);
             return (
             <Card key={group.id} className="border-2 hover:shadow-md transition-shadow cursor-pointer relative" onClick={() => setActiveGroup(group.id)}>

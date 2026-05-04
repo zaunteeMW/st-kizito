@@ -61,7 +61,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-5 border-b flex items-center gap-3">
-          <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain" />
+          <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain theme-logo" />
           <span className="font-serif text-xl font-bold">St Kizito</span>
           <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)} aria-label="Close menu">
             <X className="w-5 h-5" />

@@ -126,4 +126,9 @@
   h1, h2, h3 {
     font-family: 'Fraunces', serif;
   }
+
+  /* Logo theme adaptation */
+  .theme-logo { transition: filter .2s ease; }
+  .dark .theme-logo { filter: brightness(0) invert(1); }
+  .peach .theme-logo { filter: sepia(0.6) saturate(1.4) hue-rotate(-12deg) brightness(0.95); }
 }
