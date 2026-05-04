@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { discussions, books, pastPapers, type Book, type PastPaper } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, MessageCircle, Send, Plus, FileText, Download, X, Eye, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 interface SharedResource {
@@ -13,7 +15,50 @@ interface SharedResource {
   item: Book | PastPaper;
 }
 
+const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
+const GROUP_ACTIVITY_KEY = "groups_last_activity";
+function getActivity(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(GROUP_ACTIVITY_KEY) || "{}"); } catch { return {}; }
+}
+function recordActivity(id: string) {
+  const a = getActivity();
+  a[id] = new Date().toISOString();
+  localStorage.setItem(GROUP_ACTIVITY_KEY, JSON.stringify(a));
+}
+
+// Each discussion targets a class/form. "All Forms" = visible to all.
+const GROUP_FORMS: Record<string, string> = {
+  "1": "All Forms",
+  "2": "All Forms",
+  "3": "Form 2",
+  "4": "Form 4",
+  "5": "Form 3",
+};
+
 export default function Groups() {
+  const { student, isStaff } = useAuth();
+  const studentForm = student?.form || "";
+
+  const visibleGroups = useMemo(() => {
+    if (isStaff) return discussions;
+    return discussions.filter(g => {
+      const f = GROUP_FORMS[g.id] || "All Forms";
+      return f === "All Forms" || f === studentForm;
+    });
+  }, [isStaff, studentForm]);
+
+  const [activity, setActivityState] = useState<Record<string, string>>(getActivity);
+  useEffect(() => {
+    const id = setInterval(() => setActivityState(getActivity()), 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  const isActive = (groupId: string) => {
+    const ts = activity[groupId];
+    if (!ts) return false;
+    return Date.now() - new Date(ts).getTime() < ACTIVE_WINDOW_MS;
+  };
+
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Record<string, { text: string; time: string }[]>>({});
