@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { DocumentReader } from "@/components/DocumentReader";
-import { queueConversion } from "@/lib/pdf-conversion";
+import { queueReadModeConversion } from "@/lib/pdf-conversion";
+import { ACCEPT_DOC_UPLOADS, validateUpload, readFileAsDataUrl } from "@/lib/file-uploads";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
 import {
   joinRoom as attendanceJoin,
@@ -789,33 +790,21 @@ function ScheduleTab() {
 
     const newResources: ResourceLink[] = [];
     for (const file of files) {
-      const okType =
-        file.type === "application/pdf" ||
-        file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-        /\.(pdf|docx?|)$/i.test(file.name);
-      if (!okType) {
-        toast.error(`${file.name}: only PDF or Word (.doc/.docx) files allowed`);
+      const v = validateUpload(file);
+      if (!v.ok || !v.kind) {
+        toast.error(`${file.name}: ${v.error || "invalid file"}`);
         continue;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error(`${file.name}: must be under 10 MB`);
-        continue;
-      }
-      const dataUrl: string = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await readFileAsDataUrl(file);
       newResources.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        title: file.name.replace(/\.(pdf|docx?)$/i, ""),
+        title: file.name.replace(/\.(pdf|docx?|pptx?)$/i, ""),
         fileName: file.name,
         fileUrl: dataUrl,
         size: file.size,
       });
-      // Background PDF -> DOCX conversion (Read Mode cache)
-      if (file.type === "application/pdf") queueConversion(dataUrl, file.name);
+      // Background conversion for read mode + downloadable PDF
+      queueReadModeConversion(dataUrl, file.name, v.kind);
     }
     if (newResources.length > 0) {
       setForm({ ...form, resources: [...form.resources, ...newResources] });
@@ -1111,7 +1100,7 @@ function ScheduleTab() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      accept={ACCEPT_DOC_UPLOADS}
                       multiple
                       className="hidden"
                       onChange={handleResourceUpload}

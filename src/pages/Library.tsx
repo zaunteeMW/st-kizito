@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { DocumentReader } from "@/components/DocumentReader";
-import { queueConversion } from "@/lib/pdf-conversion";
+import { queueReadModeConversion, convertToPdf } from "@/lib/pdf-conversion";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
+import { ACCEPT_DOC_UPLOADS, validateUpload, readFileAsDataUrl, getDocKind } from "@/lib/file-uploads";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Book } from "@/lib/data";
@@ -52,29 +53,23 @@ export default function Library() {
   const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== "application/pdf") {
-      toast.error("Only PDF files are allowed");
-      e.target.value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("File must be under 10 MB");
+    const v = validateUpload(file);
+    if (!v.ok || !v.kind) {
+      toast.error(v.error || "Invalid file");
       e.target.value = "";
       return;
     }
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
+    const dataUrl = await readFileAsDataUrl(file);
+    setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
 
-      // Background PDF -> DOCX conversion (Read Mode cache)
-      queueConversion(dataUrl, file.name);
+    // Background conversion for read mode + downloadable PDF
+    queueReadModeConversion(dataUrl, file.name, v.kind);
 
-      // Auto-fill from PDF metadata + filename
+    // Auto-fill metadata only for PDFs (existing helper supports PDFs)
+    if (v.kind === "pdf") {
       const filenameHints = parseFilenameHints(file.name);
       const pdfMeta = await extractPdfMetadata(dataUrl);
-
       setBookForm(prev => ({
         ...prev,
         fileUrl: dataUrl,
@@ -84,8 +79,17 @@ export default function Library() {
         form: filenameHints.form || prev.form,
       }));
       toast.success("Details auto-filled from PDF");
-    };
-    reader.readAsDataURL(file);
+    } else {
+      const filenameHints = parseFilenameHints(file.name);
+      setBookForm(prev => ({
+        ...prev,
+        fileUrl: dataUrl,
+        title: prev.title || filenameHints.title || "",
+        category: prev.category || filenameHints.subject || "",
+        form: filenameHints.form || prev.form,
+      }));
+      toast.success("File attached");
+    }
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -94,7 +98,7 @@ export default function Library() {
       toast.error("Title and author are required"); return;
     }
     if (!bookForm.fileUrl && !editing) {
-      toast.error("A PDF file is required"); return;
+      toast.error("A document file is required"); return;
     }
     if (editing) {
       persist(books.map(b => b.id === editing.id ? { ...b, ...bookForm, available: true } : b));
@@ -144,7 +148,7 @@ export default function Library() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* PDF Upload */}
                 <div className="space-y-2">
-                  <Label>PDF File {!editing && "*"}</Label>
+                  <Label>Document File {!editing && "*"}</Label>
                   <div
                     className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => fileRef.current?.click()}
@@ -152,7 +156,7 @@ export default function Library() {
                     <input
                       ref={fileRef}
                       type="file"
-                      accept=".pdf,application/pdf"
+                      accept={ACCEPT_DOC_UPLOADS}
                       className="hidden"
                       onChange={handleFileChange}
                     />
@@ -164,7 +168,7 @@ export default function Library() {
                     ) : (
                       <div className="space-y-1">
                         <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">Click to upload PDF</p>
+                        <p className="text-sm text-muted-foreground">PDF, Word or PowerPoint (max 200 MB)</p>
                       </div>
                     )}
                   </div>
@@ -235,18 +239,27 @@ export default function Library() {
                   <Badge variant="outline" className="text-xs">{book.category}</Badge>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
-                      if (book.fileUrl) setReader({ url: book.fileUrl, name: `${book.title}.pdf`, title: book.title });
-                      else toast.info("PDF not yet available.");
+                      if (book.fileUrl) {
+                        const ext = getDocKind(book.fileUrl) || "pdf";
+                        setReader({ url: book.fileUrl, name: `${book.title}.${ext}`, title: book.title });
+                      } else toast.info("File not yet available.");
                     }}>
                       <BookOpen className="w-3 h-3" /> Read
                     </Button>
-                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
-                      if (book.fileUrl) {
-                        const a = document.createElement("a");
-                        a.href = book.fileUrl;
-                        a.download = book.fileUrl.startsWith("data:") ? `${book.title}.pdf` : (book.fileUrl.split("/").pop() || "book.pdf");
-                        a.click();
-                      } else toast.info("PDF not yet available.");
+                    <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={async () => {
+                      if (!book.fileUrl) { toast.info("File not yet available."); return; }
+                      const kind = getDocKind(book.fileUrl) || "pdf";
+                      let url = book.fileUrl;
+                      if (kind !== "pdf") {
+                        toast.info("Preparing PDF…");
+                        const pdf = await convertToPdf(book.fileUrl, `${book.title}.${kind}`, kind);
+                        if (pdf) url = pdf;
+                        else toast.error("PDF conversion failed; downloading original.");
+                      }
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `${book.title}.pdf`;
+                      a.click();
                     }}>
                       <Download className="w-3 h-3" /> Download
                     </Button>
