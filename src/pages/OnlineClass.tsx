@@ -813,6 +813,8 @@ function ScheduleTab() {
         fileUrl: dataUrl,
         size: file.size,
       });
+      // Background PDF -> DOCX conversion (Read Mode cache)
+      if (file.type === "application/pdf") queueConversion(dataUrl, file.name);
     }
     if (newResources.length > 0) {
       setForm({ ...form, resources: [...form.resources, ...newResources] });
