@@ -22,10 +22,13 @@ Deno.serve(async (req) => {
     const safeName = (fileName || "document.pdf").replace(/[^\w.\-]/g, "_");
 
     const res = await fetch(
-      `https://v2.convertapi.com/convert/pdf/to/docx?Secret=${encodeURIComponent(secret)}`,
+      `https://v2.convertapi.com/convert/pdf/to/docx`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${secret}`,
+        },
         body: JSON.stringify({
           Parameters: [
             { Name: "File", FileValue: { Name: safeName, Data: fileBase64 } },
