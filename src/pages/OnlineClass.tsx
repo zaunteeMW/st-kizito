@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { DocumentReader } from "@/components/DocumentReader";
+import { queueConversion } from "@/lib/pdf-conversion";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
 import {
   joinRoom as attendanceJoin,
@@ -813,6 +814,8 @@ function ScheduleTab() {
         fileUrl: dataUrl,
         size: file.size,
       });
+      // Background PDF -> DOCX conversion (Read Mode cache)
+      if (file.type === "application/pdf") queueConversion(dataUrl, file.name);
     }
     if (newResources.length > 0) {
       setForm({ ...form, resources: [...form.resources, ...newResources] });

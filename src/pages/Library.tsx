@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { DocumentReader } from "@/components/DocumentReader";
+import { queueConversion } from "@/lib/pdf-conversion";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -66,6 +67,9 @@ export default function Library() {
     reader.onload = async () => {
       const dataUrl = reader.result as string;
       setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
+
+      // Background PDF -> DOCX conversion (Read Mode cache)
+      queueConversion(dataUrl, file.name);
 
       // Auto-fill from PDF metadata + filename
       const filenameHints = parseFilenameHints(file.name);
