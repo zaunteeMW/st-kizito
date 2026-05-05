@@ -38,12 +38,18 @@ Deno.serve(async (req) => {
       }
     );
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       console.error("ConvertAPI error", res.status, data);
+      const isAuth = res.status === 401 || res.status === 402 || res.status === 403;
       return new Response(
-        JSON.stringify({ error: data?.Message || `ConvertAPI ${res.status}` }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({
+          error: data?.Message || `ConvertAPI ${res.status}`,
+          status: res.status,
+          retryable: !isAuth,
+          authError: isAuth,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -61,8 +67,8 @@ Deno.serve(async (req) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";
     console.error("convert-pdf-to-docx error:", msg);
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500,
+    return new Response(JSON.stringify({ error: msg, retryable: true }), {
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
