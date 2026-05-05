@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { DocumentReader } from "@/components/DocumentReader";
-import { queueConversion } from "@/lib/pdf-conversion";
+import { queueReadModeConversion, convertToPdf } from "@/lib/pdf-conversion";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
+import { ACCEPT_DOC_UPLOADS, validateUpload, readFileAsDataUrl, getDocKind } from "@/lib/file-uploads";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Book } from "@/lib/data";
@@ -52,29 +53,23 @@ export default function Library() {
   const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== "application/pdf") {
-      toast.error("Only PDF files are allowed");
-      e.target.value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("File must be under 10 MB");
+    const v = validateUpload(file);
+    if (!v.ok || !v.kind) {
+      toast.error(v.error || "Invalid file");
       e.target.value = "";
       return;
     }
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
+    const dataUrl = await readFileAsDataUrl(file);
+    setBookForm(prev => ({ ...prev, fileUrl: dataUrl }));
 
-      // Background PDF -> DOCX conversion (Read Mode cache)
-      queueConversion(dataUrl, file.name);
+    // Background conversion for read mode + downloadable PDF
+    queueReadModeConversion(dataUrl, file.name, v.kind);
 
-      // Auto-fill from PDF metadata + filename
+    // Auto-fill metadata only for PDFs (existing helper supports PDFs)
+    if (v.kind === "pdf") {
       const filenameHints = parseFilenameHints(file.name);
       const pdfMeta = await extractPdfMetadata(dataUrl);
-
       setBookForm(prev => ({
         ...prev,
         fileUrl: dataUrl,
@@ -84,8 +79,17 @@ export default function Library() {
         form: filenameHints.form || prev.form,
       }));
       toast.success("Details auto-filled from PDF");
-    };
-    reader.readAsDataURL(file);
+    } else {
+      const filenameHints = parseFilenameHints(file.name);
+      setBookForm(prev => ({
+        ...prev,
+        fileUrl: dataUrl,
+        title: prev.title || filenameHints.title || "",
+        category: prev.category || filenameHints.subject || "",
+        form: filenameHints.form || prev.form,
+      }));
+      toast.success("File attached");
+    }
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -94,7 +98,7 @@ export default function Library() {
       toast.error("Title and author are required"); return;
     }
     if (!bookForm.fileUrl && !editing) {
-      toast.error("A PDF file is required"); return;
+      toast.error("A document file is required"); return;
     }
     if (editing) {
       persist(books.map(b => b.id === editing.id ? { ...b, ...bookForm, available: true } : b));
