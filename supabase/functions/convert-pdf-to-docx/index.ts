@@ -1,5 +1,8 @@
 // Converts a PDF (base64) to a .docx (base64) using ConvertAPI.
-import { corsHeaders } from "@supabase/supabase-js/cors";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 interface Body {
   fileName: string;
