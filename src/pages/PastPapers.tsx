@@ -127,9 +127,9 @@ export default function PastPapers() {
             <DialogContent className="max-w-md">
               <DialogHeader><DialogTitle>{editing ? "Edit Paper" : "Add New Paper"}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
-                {/* PDF Upload */}
+                {/* Document Upload */}
                 <div className="space-y-2">
-                  <Label>PDF File {!editing && "*"}</Label>
+                  <Label>Document File {!editing && "*"}</Label>
                   <div
                     className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => fileRef.current?.click()}
@@ -137,7 +137,7 @@ export default function PastPapers() {
                     <input
                       ref={fileRef}
                       type="file"
-                      accept=".pdf,application/pdf"
+                      accept={ACCEPT_DOC_UPLOADS}
                       className="hidden"
                       onChange={handleFileChange}
                     />
@@ -149,7 +149,7 @@ export default function PastPapers() {
                     ) : (
                       <div className="space-y-1">
                         <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">Click to upload PDF</p>
+                        <p className="text-sm text-muted-foreground">PDF, Word or PowerPoint (max 200 MB)</p>
                       </div>
                     )}
                   </div>
@@ -220,22 +220,31 @@ export default function PastPapers() {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 gap-2" size="sm" onClick={() => {
-                  if (paper.fileUrl) setReader({
+                  if (!paper.fileUrl) { toast.info("Paper will be available soon!"); return; }
+                  const ext = getDocKind(paper.fileUrl) || "pdf";
+                  setReader({
                     url: paper.fileUrl,
-                    name: `${paper.subject}_${paper.year}_${paper.term}.pdf`,
+                    name: `${paper.subject}_${paper.year}_${paper.term}.${ext}`,
                     title: `${paper.subject} ${paper.term} ${paper.year}`,
                   });
-                  else toast.info("Paper will be available soon!");
                 }}>
                   <BookOpen className="w-4 h-4" /> Read
                 </Button>
-                <Button variant="outline" className="flex-1 gap-2" size="sm" onClick={() => {
-                  if (paper.fileUrl) {
-                    const link = document.createElement("a");
-                    link.href = paper.fileUrl;
-                    link.download = paper.fileUrl.startsWith("data:") ? `${paper.subject}_${paper.year}_${paper.term}.pdf` : `${paper.subject}_${paper.year}_${paper.term}.pdf`;
-                    link.click();
-                  } else toast.info("Download will be available soon!");
+                <Button variant="outline" className="flex-1 gap-2" size="sm" onClick={async () => {
+                  if (!paper.fileUrl) { toast.info("Download will be available soon!"); return; }
+                  const kind = getDocKind(paper.fileUrl) || "pdf";
+                  const baseName = `${paper.subject}_${paper.year}_${paper.term}`;
+                  let url = paper.fileUrl;
+                  if (kind !== "pdf") {
+                    toast.info("Preparing PDF…");
+                    const pdf = await convertToPdf(paper.fileUrl, `${baseName}.${kind}`, kind);
+                    if (pdf) url = pdf;
+                    else toast.error("PDF conversion failed; downloading original.");
+                  }
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `${baseName}.pdf`;
+                  link.click();
                 }}>
                   <Download className="w-4 h-4" /> Download
                 </Button>
