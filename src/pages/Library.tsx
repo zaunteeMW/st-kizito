@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { DocumentReader } from "@/components/DocumentReader";
+import { queueConversion } from "@/lib/pdf-conversion";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
 import { getBooks, saveBooks } from "@/lib/store";
 import { useAuth } from "@/lib/auth";

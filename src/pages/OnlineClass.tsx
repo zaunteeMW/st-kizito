@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { DocumentReader } from "@/components/DocumentReader";
+import { queueConversion } from "@/lib/pdf-conversion";
 import { markOnlineClassSeen } from "@/lib/online-class-notifications";
 import {
   joinRoom as attendanceJoin,
