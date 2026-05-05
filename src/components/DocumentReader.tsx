@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Download, Loader2, FileText, ZoomIn, ZoomOut, Search, X, Sparkles } from "lucide-react";
 import mammoth from "mammoth";
 import { toast } from "sonner";
-import { convertPdfToDocx, getCachedDocx, hashString } from "@/lib/pdf-conversion";
+import { convertPdfToDocx, convertToPdf, getCached, hashString } from "@/lib/pdf-conversion";
+import { getDocKind, type DocKind } from "@/lib/file-uploads";
 
 export interface DocumentReaderProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** base64 data URL or remote URL — original (PDF preferred for download) */
+  /** base64 data URL or remote URL — original file */
   fileUrl: string;
   fileName: string;
   title?: string;
@@ -25,22 +26,16 @@ function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
-function getKind(name: string): "pdf" | "docx" | "doc" | "other" {
-  const n = name.toLowerCase();
-  if (n.endsWith(".pdf")) return "pdf";
-  if (n.endsWith(".docx")) return "docx";
-  if (n.endsWith(".doc")) return "doc";
-  return "other";
-}
-
 function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**
  * In-app document viewer.
- * For PDFs, prefers an auto-converted DOCX (Word "Read Mode") with text selection,
- * zoom, and in-document search. Falls back to the original PDF if conversion fails.
+ * - PDF: prefers auto-converted DOCX (Read Mode); falls back to PDF iframe.
+ * - DOCX: rendered via mammoth.
+ * - PPT/PPTX: converted to PDF for in-app viewing.
+ * - Download is always served as PDF.
  */
 export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }: DocumentReaderProps) {
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
@@ -53,7 +48,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
   const [searchOpen, setSearchOpen] = useState(false);
   const articleRef = useRef<HTMLElement | null>(null);
 
-  const originalKind = useMemo(() => getKind(fileName), [fileName]);
+  const originalKind: DocKind | null = useMemo(() => getDocKind(fileName), [fileName]);
 
   useEffect(() => {
     if (!open || !fileUrl) return;
@@ -70,18 +65,17 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
       setSearchOpen(false);
 
       try {
-        // ===== PDF: try converted DOCX first (Word-based Read Mode) =====
+        // ===== PDF: try converted DOCX first =====
         if (originalKind === "pdf") {
           const hash = await hashString(fileUrl);
-          let docxUrl = getCachedDocx(hash);
+          let docxUrl = getCached(hash, "docx");
           if (!docxUrl) {
             setConverting(true);
             docxUrl = await convertPdfToDocx(fileUrl, fileName);
             if (!cancelled) setConverting(false);
           }
           if (docxUrl) {
-            const blob = dataUrlToBlob(docxUrl);
-            const buf = await blob.arrayBuffer();
+            const buf = await dataUrlToBlob(docxUrl).arrayBuffer();
             const result = await mammoth.convertToHtml({ arrayBuffer: buf });
             if (!cancelled) {
               setDocxHtml(result.value || "<p><em>Empty document.</em></p>");
@@ -89,26 +83,53 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
             }
             return;
           }
-          // Fallback: render original PDF
           const pdfBlob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
           createdUrl = URL.createObjectURL(new Blob([pdfBlob], { type: "application/pdf" }));
           if (!cancelled) setPdfBlobUrl(createdUrl);
           return;
         }
 
-        // ===== Native DOCX =====
-        const blob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
+        // ===== DOCX =====
         if (originalKind === "docx") {
+          const blob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
           const buf = await blob.arrayBuffer();
           const result = await mammoth.convertToHtml({ arrayBuffer: buf });
           if (!cancelled) setDocxHtml(result.value || "<p><em>Empty document.</em></p>");
-        } else if (originalKind === "doc") {
-          createdUrl = URL.createObjectURL(blob);
-          if (!cancelled) setPdfBlobUrl(createdUrl);
-        } else {
-          createdUrl = URL.createObjectURL(blob);
-          if (!cancelled) setPdfBlobUrl(createdUrl);
+          return;
         }
+
+        // ===== PPT / PPTX: convert to PDF and view =====
+        if (originalKind === "ppt" || originalKind === "pptx") {
+          const hash = await hashString(fileUrl);
+          let pdfData = getCached(hash, "pdf");
+          if (!pdfData) {
+            setConverting(true);
+            pdfData = await convertToPdf(fileUrl, fileName, originalKind);
+            if (!cancelled) setConverting(false);
+          }
+          if (pdfData) {
+            const blob = dataUrlToBlob(pdfData);
+            createdUrl = URL.createObjectURL(blob);
+            if (!cancelled) {
+              setPdfBlobUrl(createdUrl);
+              setUsingConverted(true);
+            }
+            return;
+          }
+          // No fallback preview for PPT; show message
+          return;
+        }
+
+        // ===== .doc legacy =====
+        if (originalKind === "doc") {
+          // Cannot preview natively; user can download as PDF
+          return;
+        }
+
+        // ===== Unknown =====
+        const blob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
+        createdUrl = URL.createObjectURL(blob);
+        if (!cancelled) setPdfBlobUrl(createdUrl);
       } catch (err) {
         console.error(err);
         toast.error("Could not open document");
@@ -127,7 +148,6 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
   useEffect(() => {
     const el = articleRef.current;
     if (!el || docxHtml === null) return;
-    // Reset highlights
     el.querySelectorAll("mark[data-search]").forEach((m) => {
       const parent = m.parentNode!;
       while (m.firstChild) parent.insertBefore(m.firstChild, m);
@@ -165,13 +185,24 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
     if (firstHit) (firstHit as HTMLElement).scrollIntoView({ behavior: "smooth", block: "center" });
   }, [query, docxHtml]);
 
-  const handleDownload = () => {
+  const baseName = (fileName || "document").replace(/\.(pdf|docx?|pptx?)$/i, "");
+
+  const handleDownload = async () => {
     if (!fileUrl) return;
-    // Always download the ORIGINAL uploaded file (the canonical PDF when uploaded as PDF).
-    // Never serve the converted DOCX — PDF is the official download format.
+    // Always download as PDF.
+    let pdfUrl = fileUrl;
+    if (originalKind && originalKind !== "pdf") {
+      toast.info("Preparing PDF download…");
+      const converted = await convertToPdf(fileUrl, fileName, originalKind);
+      if (converted) {
+        pdfUrl = converted;
+      } else {
+        toast.error("PDF conversion failed — downloading original.");
+      }
+    }
     const a = document.createElement("a");
-    a.href = fileUrl;
-    a.download = fileName || "document";
+    a.href = pdfUrl;
+    a.download = `${baseName}.pdf`;
     a.click();
   };
 
@@ -236,7 +267,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
             <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground p-4 text-center">
               <Loader2 className="w-6 h-6 animate-spin" />
               <p className="text-sm">{converting ? "Preparing Read Mode…" : "Opening document…"}</p>
-              {converting && <p className="text-xs">Converting PDF for the best reading experience.</p>}
+              {converting && <p className="text-xs">Converting document for the best reading experience.</p>}
             </div>
           ) : docxHtml !== null ? (
             <div className="h-full overflow-auto bg-background">
@@ -247,12 +278,12 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
                 dangerouslySetInnerHTML={{ __html: docxHtml }}
               />
             </div>
-          ) : pdfBlobUrl && originalKind === "pdf" ? (
+          ) : pdfBlobUrl ? (
             <iframe src={pdfBlobUrl} title={fileName} className="w-full h-full border-0" />
-          ) : originalKind === "doc" ? (
+          ) : originalKind === "doc" || originalKind === "ppt" || originalKind === "pptx" ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="w-10 h-10 text-muted-foreground/40" />
-              <p className="text-sm font-medium">Legacy .doc files can't be previewed in-app.</p>
+              <p className="text-sm font-medium">Preview unavailable for this file.</p>
               <Button size="sm" onClick={handleDownload} className="gap-1.5">
                 <Download className="w-3.5 h-3.5" /> Download PDF
               </Button>
