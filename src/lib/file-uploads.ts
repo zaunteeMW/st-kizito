@@ -30,11 +30,20 @@ export const ACCEPT_DOC_UPLOADS =
   "application/vnd.ms-powerpoint," +
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
-export function getDocKind(nameOrMime: string): DocKind | null {
-  const lower = nameOrMime.toLowerCase();
-  const ext = lower.split(".").pop() || "";
-  if (EXT_TO_KIND[ext]) return EXT_TO_KIND[ext];
+export function getDocKind(nameOrMimeOrUrl: string): DocKind | null {
+  if (!nameOrMimeOrUrl) return null;
+  // data URL — extract embedded MIME
+  if (nameOrMimeOrUrl.startsWith("data:")) {
+    const mime = /^data:([^;,]+)/.exec(nameOrMimeOrUrl)?.[1]?.toLowerCase();
+    if (mime && MIME_TO_KIND[mime]) return MIME_TO_KIND[mime];
+    return null;
+  }
+  const lower = nameOrMimeOrUrl.toLowerCase();
   if (MIME_TO_KIND[lower]) return MIME_TO_KIND[lower];
+  // strip query/hash
+  const clean = lower.split(/[?#]/)[0];
+  const ext = clean.includes(".") ? clean.slice(clean.lastIndexOf(".") + 1) : "";
+  if (EXT_TO_KIND[ext]) return EXT_TO_KIND[ext];
   return null;
 }
 
