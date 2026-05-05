@@ -54,12 +54,19 @@ const inFlight = new Map<string, Promise<string | null>>();
  * Convert a PDF data URL (or fetchable URL) into a DOCX data URL.
  * Returns cached result instantly on repeat calls. Returns null on failure.
  */
-export async function convertPdfToDocx(pdfUrl: string, fileName = "document.pdf"): Promise<string | null> {
+export async function convertPdfToDocx(
+  pdfUrl: string,
+  fileName = "document.pdf",
+  opts: { maxRetries?: number } = {}
+): Promise<string | null> {
   if (!pdfUrl) return null;
+  if (isAuthHalted()) return null; // global stop on credential failure
   const hash = await hashString(pdfUrl);
   const cached = getCachedDocx(hash);
   if (cached) return cached;
   if (inFlight.has(hash)) return inFlight.get(hash)!;
+
+  const maxRetries = opts.maxRetries ?? 3;
 
   const task = (async () => {
     try {
@@ -76,22 +83,43 @@ export async function convertPdfToDocx(pdfUrl: string, fileName = "document.pdf"
         });
       }
 
-      const { data, error } = await supabase.functions.invoke("convert-pdf-to-docx", {
-        body: { fileName, fileBase64: base64 },
-      });
-      if (error) throw new Error(error.message);
-      if (!data?.fileBase64) throw new Error("Empty response");
+      let lastErr = "Unknown error";
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (isAuthHalted()) { lastErr = "Auth halted"; break; }
+        try {
+          const { data, error } = await supabase.functions.invoke("convert-pdf-to-docx", {
+            body: { fileName, fileBase64: base64 },
+          });
+          if (error) throw new Error(error.message);
 
-      const dataUrl = `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${data.fileBase64}`;
-      const cache = readCache();
-      cache[hash] = dataUrl;
-      writeCache(cache);
-      clearConversionError(hash);
-      return dataUrl;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn("PDF->DOCX failed for", fileName, msg);
-      recordError({ hash, fileName, error: msg, at: Date.now() });
+          // Edge function now returns 200 even on upstream failure, with retryable/authError flags
+          if (data?.authError) {
+            setAuthHalted(data.error || "Invalid ConvertAPI credentials");
+            recordError({ hash, fileName, error: `AUTH: ${data.error}`, at: Date.now() });
+            return null;
+          }
+          if (data?.error || !data?.fileBase64) {
+            lastErr = data?.error || "Empty response";
+            if (data?.retryable === false) break;
+            // backoff: 1s, 2s, 4s
+            if (attempt < maxRetries) await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
+            continue;
+          }
+
+          const dataUrl = `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${data.fileBase64}`;
+          const cache = readCache();
+          cache[hash] = dataUrl;
+          writeCache(cache);
+          clearConversionError(hash);
+          return dataUrl;
+        } catch (err) {
+          lastErr = err instanceof Error ? err.message : String(err);
+          if (attempt < maxRetries) await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
+        }
+      }
+
+      console.warn("PDF->DOCX failed for", fileName, lastErr);
+      recordError({ hash, fileName, error: lastErr, at: Date.now() });
       return null;
     } finally {
       inFlight.delete(hash);
@@ -104,19 +132,34 @@ export async function convertPdfToDocx(pdfUrl: string, fileName = "document.pdf"
 
 /** Fire-and-forget conversion — does not block UI. */
 export function queueConversion(pdfUrl: string, fileName: string) {
-  if (!pdfUrl) return;
-  // Defer so it never blocks an upload's UI thread
+  if (!pdfUrl || isAuthHalted()) return;
   setTimeout(() => { convertPdfToDocx(pdfUrl, fileName).catch(() => {}); }, 0);
 }
 
-/** Batch-convert any PDFs not yet cached. Runs sequentially to be polite to API quotas. */
+/** Batch-convert any PDFs not yet cached. Sequential, halts on auth failure. */
 export async function batchConvertAll(items: Array<{ url: string; name: string }>): Promise<void> {
   for (const item of items) {
+    if (isAuthHalted()) break;
     if (!item.url || !item.url.startsWith("data:application/pdf")) continue;
     const hash = await hashString(item.url);
     if (getCachedDocx(hash)) continue;
     await convertPdfToDocx(item.url, item.name);
-    // small delay between conversions
     await new Promise(r => setTimeout(r, 300));
   }
+}
+
+// ===== Auth-halt: when credentials are bad, stop spamming the API =====
+const AUTH_HALT_KEY = "pdf_docx_auth_halted_v1";
+export function isAuthHalted(): boolean {
+  return !!sessionStorage.getItem(AUTH_HALT_KEY);
+}
+export function getAuthHaltMessage(): string | null {
+  return sessionStorage.getItem(AUTH_HALT_KEY);
+}
+function setAuthHalted(msg: string) {
+  try { sessionStorage.setItem(AUTH_HALT_KEY, msg); } catch { /* noop */ }
+  console.error("[pdf-conversion] AUTH halted:", msg);
+}
+export function clearAuthHalt() {
+  sessionStorage.removeItem(AUTH_HALT_KEY);
 }
