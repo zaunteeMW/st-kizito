@@ -58,6 +58,9 @@ export default function PastPapers() {
       const dataUrl = reader.result as string;
       setPaperForm(prev => ({ ...prev, fileUrl: dataUrl }));
 
+      // Background PDF -> DOCX conversion (Read Mode cache)
+      queueConversion(dataUrl, file.name);
+
       // Auto-fill from PDF metadata + filename
       const filenameHints = parseFilenameHints(file.name);
       const pdfMeta = await extractPdfMetadata(dataUrl);
