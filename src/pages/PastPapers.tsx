@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { DocumentReader } from "@/components/DocumentReader";
-import { queueConversion } from "@/lib/pdf-conversion";
+import { queueReadModeConversion, convertToPdf } from "@/lib/pdf-conversion";
 import { extractPdfMetadata, parseFilenameHints } from "@/lib/pdf-metadata";
+import { ACCEPT_DOC_UPLOADS, validateUpload, readFileAsDataUrl, getDocKind } from "@/lib/file-uploads";
 import { getPapers, savePapers } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { PastPaper } from "@/lib/data";
@@ -42,29 +43,21 @@ export default function PastPapers() {
   const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== "application/pdf") {
-      toast.error("Only PDF files are allowed");
-      e.target.value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("File must be under 10 MB");
+    const v = validateUpload(file);
+    if (!v.ok || !v.kind) {
+      toast.error(v.error || "Invalid file");
       e.target.value = "";
       return;
     }
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      setPaperForm(prev => ({ ...prev, fileUrl: dataUrl }));
+    const dataUrl = await readFileAsDataUrl(file);
+    setPaperForm(prev => ({ ...prev, fileUrl: dataUrl }));
 
-      // Background PDF -> DOCX conversion (Read Mode cache)
-      queueConversion(dataUrl, file.name);
+    queueReadModeConversion(dataUrl, file.name, v.kind);
 
-      // Auto-fill from PDF metadata + filename
-      const filenameHints = parseFilenameHints(file.name);
+    const filenameHints = parseFilenameHints(file.name);
+    if (v.kind === "pdf") {
       const pdfMeta = await extractPdfMetadata(dataUrl);
-
       setPaperForm(prev => ({
         ...prev,
         fileUrl: dataUrl,
@@ -74,8 +67,17 @@ export default function PastPapers() {
         term: filenameHints.term || prev.term,
       }));
       toast.success("Details auto-filled from PDF");
-    };
-    reader.readAsDataURL(file);
+    } else {
+      setPaperForm(prev => ({
+        ...prev,
+        fileUrl: dataUrl,
+        subject: prev.subject || filenameHints.subject || "",
+        year: filenameHints.year || prev.year,
+        form: filenameHints.form || prev.form,
+        term: filenameHints.term || prev.term,
+      }));
+      toast.success("File attached");
+    }
   }, []);
 
   const resetDialog = () => {
@@ -89,7 +91,7 @@ export default function PastPapers() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!paperForm.subject.trim()) { toast.error("Subject is required"); return; }
-    if (!paperForm.fileUrl && !editing) { toast.error("A PDF file is required"); return; }
+    if (!paperForm.fileUrl && !editing) { toast.error("A document file is required"); return; }
     if (editing) {
       persist(papers.map(p => p.id === editing.id ? { ...p, subject: paperForm.subject, year: parseInt(paperForm.year), term: paperForm.term, form: paperForm.form, fileUrl: paperForm.fileUrl || undefined } : p));
       toast.success("Paper updated");
