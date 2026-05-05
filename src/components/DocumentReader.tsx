@@ -167,11 +167,11 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
 
   const handleDownload = () => {
     if (!fileUrl) return;
-    // ALWAYS download the original PDF — never the converted DOCX.
+    // Always download the ORIGINAL uploaded file (the canonical PDF when uploaded as PDF).
+    // Never serve the converted DOCX — PDF is the official download format.
     const a = document.createElement("a");
     a.href = fileUrl;
-    const base = (fileName || "document").replace(/\.(docx?|pdf)$/i, "");
-    a.download = `${base}.pdf`;
+    a.download = fileName || "document";
     a.click();
   };
 
