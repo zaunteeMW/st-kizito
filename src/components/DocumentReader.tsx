@@ -65,24 +65,8 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
       setSearchOpen(false);
 
       try {
-        // ===== PDF: try converted DOCX first =====
+        // ===== PDF: open directly in PDF viewer =====
         if (originalKind === "pdf") {
-          const hash = await hashString(fileUrl);
-          let docxUrl = getCached(hash, "docx");
-          if (!docxUrl) {
-            setConverting(true);
-            docxUrl = await convertPdfToDocx(fileUrl, fileName);
-            if (!cancelled) setConverting(false);
-          }
-          if (docxUrl) {
-            const buf = await dataUrlToBlob(docxUrl).arrayBuffer();
-            const result = await mammoth.convertToHtml({ arrayBuffer: buf });
-            if (!cancelled) {
-              setDocxHtml(result.value || "<p><em>Empty document.</em></p>");
-              setUsingConverted(true);
-            }
-            return;
-          }
           const pdfBlob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
           createdUrl = URL.createObjectURL(new Blob([pdfBlob], { type: "application/pdf" }));
           if (!cancelled) setPdfBlobUrl(createdUrl);
