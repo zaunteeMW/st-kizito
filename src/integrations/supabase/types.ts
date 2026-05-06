@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      documents: {
+        Row: {
+          conversion_status: string
+          created_at: string
+          error_message: string | null
+          file_type: string
+          id: string
+          original_file_url: string
+          original_name: string
+          owner_id: string | null
+          processed_file_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          conversion_status?: string
+          created_at?: string
+          error_message?: string | null
+          file_type: string
+          id?: string
+          original_file_url: string
+          original_name: string
+          owner_id?: string | null
+          processed_file_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          conversion_status?: string
+          created_at?: string
+          error_message?: string | null
+          file_type?: string
+          id?: string
+          original_file_url?: string
+          original_name?: string
+          owner_id?: string | null
+          processed_file_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
