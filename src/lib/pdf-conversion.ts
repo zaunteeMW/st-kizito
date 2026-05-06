@@ -181,8 +181,8 @@ export function queueConversion(sourceUrl: string, fileName: string, from: DocKi
  */
 export function queueReadModeConversion(sourceUrl: string, fileName: string, kind: DocKind) {
   if (!sourceUrl || isAuthHalted()) return;
-  if (kind === "pdf") queueConversion(sourceUrl, fileName, "pdf", "docx");
-  else if (kind === "pptx" || kind === "ppt") queueConversion(sourceUrl, fileName, kind, "pdf");
+  // PDFs are no longer converted — they open directly in the built-in PDF viewer.
+  if (kind === "pptx" || kind === "ppt") queueConversion(sourceUrl, fileName, kind, "pdf");
   else if (kind === "doc" || kind === "docx") queueConversion(sourceUrl, fileName, kind, "pdf");
 }
 
@@ -193,9 +193,8 @@ export async function batchConvertAll(items: Array<{ url: string; name: string; 
     if (!item.url) continue;
     const kind: DocKind = item.kind ?? "pdf";
     if (kind === "pdf") {
-      const key = await cacheKey(item.url, "docx");
-      if (readCache()[key]) continue;
-      await convertDocument(item.url, item.name, "pdf", "docx");
+      // No conversion for PDFs — they're used as-is.
+      continue;
     } else if (kind === "pptx" || kind === "ppt") {
       const key = await cacheKey(item.url, "pdf");
       if (readCache()[key]) continue;
