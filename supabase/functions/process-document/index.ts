@@ -35,9 +35,8 @@ function detectKind(name: string, mime?: string): Kind | null {
   return EXT_TO_KIND[ext] ?? null;
 }
 
-// Decide processed target. DOC/DOCX = passthrough (null).
+// Decide processed target. PDF and DOC/DOCX = passthrough (null). Only PPT/PPTX is converted to PDF.
 function targetFor(kind: Kind): Kind | null {
-  if (kind === "pdf") return "docx";
   if (kind === "ppt" || kind === "pptx") return "pdf";
   return null;
 }
