@@ -193,9 +193,8 @@ export async function batchConvertAll(items: Array<{ url: string; name: string; 
     if (!item.url) continue;
     const kind: DocKind = item.kind ?? "pdf";
     if (kind === "pdf") {
-      const key = await cacheKey(item.url, "docx");
-      if (readCache()[key]) continue;
-      await convertDocument(item.url, item.name, "pdf", "docx");
+      // No conversion for PDFs — they're used as-is.
+      continue;
     } else if (kind === "pptx" || kind === "ppt") {
       const key = await cacheKey(item.url, "pdf");
       if (readCache()[key]) continue;
