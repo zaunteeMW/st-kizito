@@ -15,6 +15,26 @@ export interface DocumentReaderProps {
   fileUrl: string;
   fileName: string;
   title?: string;
+  /** Optional file size in bytes (shown on PDF info card) */
+  fileSize?: number;
+  /** Optional upload date (ISO string, Date, or timestamp) */
+  uploadDate?: string | number | Date;
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "—";
+  const units = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  let n = bytes;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+function formatUploadDate(d?: string | number | Date): string {
+  if (!d) return "—";
+  const date = new Date(d);
+  if (isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {
