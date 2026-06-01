@@ -85,13 +85,12 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
       setSearchOpen(false);
 
       try {
-        // ===== PDF: open directly in PDF viewer =====
+        // ===== PDF: do NOT render inline (Chrome blocks iframes for some PDFs).
+        // Show metadata card with "Open in new tab" and "Download" actions instead.
         if (originalKind === "pdf") {
-          const pdfBlob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
-          createdUrl = URL.createObjectURL(new Blob([pdfBlob], { type: "application/pdf" }));
-          if (!cancelled) setPdfBlobUrl(createdUrl);
           return;
         }
+
 
         // ===== DOCX =====
         if (originalKind === "docx") {
