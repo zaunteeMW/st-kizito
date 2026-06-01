@@ -290,6 +290,41 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
               <p className="text-sm">{converting ? "Preparing Read Mode…" : "Opening document…"}</p>
               {converting && <p className="text-xs">Converting document for the best reading experience.</p>}
             </div>
+          ) : originalKind === "pdf" ? (
+            <div className="h-full flex items-center justify-center p-4 sm:p-8">
+              <div className="w-full max-w-md bg-background border rounded-xl shadow-sm p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <FileText className="w-8 h-8 text-primary" />
+                </div>
+                <div className="space-y-1 w-full">
+                  <p className="font-medium text-base break-words">{title || fileName}</p>
+                  <p className="text-xs text-muted-foreground break-all">{fileName}</p>
+                </div>
+                <div className="w-full grid grid-cols-2 gap-3 text-xs">
+                  <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-muted/40">
+                    <HardDrive className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Size</span>
+                    <span className="font-medium tabular-nums">{formatBytes(fileSize)}</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-muted/40">
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Uploaded</span>
+                    <span className="font-medium">{formatUploadDate(uploadDate)}</span>
+                  </div>
+                </div>
+                <div className="w-full flex flex-col sm:flex-row gap-2 pt-1">
+                  <Button onClick={handleOpenPdfInNewTab} className="gap-1.5 flex-1">
+                    <ExternalLink className="w-4 h-4" /> Open PDF
+                  </Button>
+                  <Button onClick={handleDownload} variant="outline" className="gap-1.5 flex-1">
+                    <Download className="w-4 h-4" /> Download
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  PDFs open in a new browser tab for the best viewing experience.
+                </p>
+              </div>
+            </div>
           ) : docxHtml !== null ? (
             <div className="h-full overflow-auto bg-background">
               <article
@@ -315,6 +350,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
             </div>
           )}
         </div>
+
       </DialogContent>
     </Dialog>
   );
