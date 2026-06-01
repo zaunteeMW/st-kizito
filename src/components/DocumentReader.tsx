@@ -57,7 +57,7 @@ function escapeRegExp(s: string) {
  * - PPT/PPTX: converted to PDF for in-app viewing.
  * - Download is always served as PDF.
  */
-export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }: DocumentReaderProps) {
+export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, fileSize, uploadDate }: DocumentReaderProps) {
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [docxHtml, setDocxHtml] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
