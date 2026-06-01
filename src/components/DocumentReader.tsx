@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Download, Loader2, FileText, ZoomIn, ZoomOut, Search, X, Sparkles } from "lucide-react";
+import { Download, Loader2, FileText, ZoomIn, ZoomOut, Search, X, Sparkles, ExternalLink, Calendar, HardDrive } from "lucide-react";
 import mammoth from "mammoth";
 import { toast } from "sonner";
 import { convertPdfToDocx, convertToPdf, getCached, hashString } from "@/lib/pdf-conversion";
