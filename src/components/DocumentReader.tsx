@@ -209,6 +209,24 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
     a.click();
   };
 
+  const handleOpenPdfInNewTab = async () => {
+    if (!fileUrl) return;
+    try {
+      // Convert data: URLs to blob: URLs — Chrome blocks data: navigations.
+      const blob = fileUrl.startsWith("data:")
+        ? dataUrlToBlob(fileUrl)
+        : await (await fetch(fileUrl)).blob();
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      window.open(url, "_blank", "noopener,noreferrer");
+      // Revoke after a delay so the new tab has time to load it.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not open PDF");
+    }
+  };
+
+
   const showZoom = docxHtml !== null;
 
   return (
