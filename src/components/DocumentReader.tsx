@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Download, Loader2, FileText, ZoomIn, ZoomOut, Search, X, Sparkles } from "lucide-react";
+import { Download, Loader2, FileText, ZoomIn, ZoomOut, Search, X, Sparkles, ExternalLink, Calendar, HardDrive } from "lucide-react";
 import mammoth from "mammoth";
 import { toast } from "sonner";
 import { convertPdfToDocx, convertToPdf, getCached, hashString } from "@/lib/pdf-conversion";
@@ -15,6 +15,26 @@ export interface DocumentReaderProps {
   fileUrl: string;
   fileName: string;
   title?: string;
+  /** Optional file size in bytes (shown on PDF info card) */
+  fileSize?: number;
+  /** Optional upload date (ISO string, Date, or timestamp) */
+  uploadDate?: string | number | Date;
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "—";
+  const units = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  let n = bytes;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+function formatUploadDate(d?: string | number | Date): string {
+  if (!d) return "—";
+  const date = new Date(d);
+  if (isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {
@@ -37,7 +57,7 @@ function escapeRegExp(s: string) {
  * - PPT/PPTX: converted to PDF for in-app viewing.
  * - Download is always served as PDF.
  */
-export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }: DocumentReaderProps) {
+export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, fileSize, uploadDate }: DocumentReaderProps) {
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [docxHtml, setDocxHtml] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,13 +85,12 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
       setSearchOpen(false);
 
       try {
-        // ===== PDF: open directly in PDF viewer =====
+        // ===== PDF: do NOT render inline (Chrome blocks iframes for some PDFs).
+        // Show metadata card with "Open in new tab" and "Download" actions instead.
         if (originalKind === "pdf") {
-          const pdfBlob = fileUrl.startsWith("data:") ? dataUrlToBlob(fileUrl) : await (await fetch(fileUrl)).blob();
-          createdUrl = URL.createObjectURL(new Blob([pdfBlob], { type: "application/pdf" }));
-          if (!cancelled) setPdfBlobUrl(createdUrl);
           return;
         }
+
 
         // ===== DOCX =====
         if (originalKind === "docx") {
@@ -190,6 +209,24 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
     a.click();
   };
 
+  const handleOpenPdfInNewTab = async () => {
+    if (!fileUrl) return;
+    try {
+      // Convert data: URLs to blob: URLs — Chrome blocks data: navigations.
+      const blob = fileUrl.startsWith("data:")
+        ? dataUrlToBlob(fileUrl)
+        : await (await fetch(fileUrl)).blob();
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      window.open(url, "_blank", "noopener,noreferrer");
+      // Revoke after a delay so the new tab has time to load it.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not open PDF");
+    }
+  };
+
+
   const showZoom = docxHtml !== null;
 
   return (
@@ -253,6 +290,41 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
               <p className="text-sm">{converting ? "Preparing Read Mode…" : "Opening document…"}</p>
               {converting && <p className="text-xs">Converting document for the best reading experience.</p>}
             </div>
+          ) : originalKind === "pdf" ? (
+            <div className="h-full flex items-center justify-center p-4 sm:p-8">
+              <div className="w-full max-w-md bg-background border rounded-xl shadow-sm p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <FileText className="w-8 h-8 text-primary" />
+                </div>
+                <div className="space-y-1 w-full">
+                  <p className="font-medium text-base break-words">{title || fileName}</p>
+                  <p className="text-xs text-muted-foreground break-all">{fileName}</p>
+                </div>
+                <div className="w-full grid grid-cols-2 gap-3 text-xs">
+                  <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-muted/40">
+                    <HardDrive className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Size</span>
+                    <span className="font-medium tabular-nums">{formatBytes(fileSize)}</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-muted/40">
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Uploaded</span>
+                    <span className="font-medium">{formatUploadDate(uploadDate)}</span>
+                  </div>
+                </div>
+                <div className="w-full flex flex-col sm:flex-row gap-2 pt-1">
+                  <Button onClick={handleOpenPdfInNewTab} className="gap-1.5 flex-1">
+                    <ExternalLink className="w-4 h-4" /> Open PDF
+                  </Button>
+                  <Button onClick={handleDownload} variant="outline" className="gap-1.5 flex-1">
+                    <Download className="w-4 h-4" /> Download
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  PDFs open in a new browser tab for the best viewing experience.
+                </p>
+              </div>
+            </div>
           ) : docxHtml !== null ? (
             <div className="h-full overflow-auto bg-background">
               <article
@@ -278,6 +350,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title }:
             </div>
           )}
         </div>
+
       </DialogContent>
     </Dialog>
   );
