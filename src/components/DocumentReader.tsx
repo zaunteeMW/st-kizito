@@ -335,7 +335,32 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
               />
             </div>
           ) : pdfBlobUrl ? (
-            <iframe src={pdfBlobUrl} title={fileName} className="w-full h-full border-0" />
+            <div className="h-full flex items-center justify-center p-4 sm:p-8">
+              <div className="w-full max-w-md bg-background border rounded-xl shadow-sm p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <FileText className="w-8 h-8 text-primary" />
+                </div>
+                <div className="space-y-1 w-full">
+                  <p className="font-medium text-base break-words">{title || fileName}</p>
+                  <p className="text-xs text-muted-foreground break-all">{fileName}</p>
+                </div>
+                <div className="w-full flex flex-col sm:flex-row gap-2 pt-1">
+                  <Button
+                    onClick={() => window.open(pdfBlobUrl, "_blank", "noopener,noreferrer")}
+                    className="gap-1.5 flex-1"
+                  >
+                    <ExternalLink className="w-4 h-4" /> Open PDF
+                  </Button>
+                  <Button onClick={handleDownload} variant="outline" className="gap-1.5 flex-1">
+                    <Download className="w-4 h-4" /> Download
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Converted PDFs open in a new browser tab for the best viewing experience.
+                </p>
+              </div>
+            </div>
+
           ) : originalKind === "doc" || originalKind === "ppt" || originalKind === "pptx" ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="w-10 h-10 text-muted-foreground/40" />
