@@ -3,7 +3,7 @@
  * Supports PDF, Word (.doc/.docx), PowerPoint (.ppt/.pptx).
  */
 
-export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
 
 export type DocKind = "pdf" | "docx" | "doc" | "pptx" | "ppt";
 
