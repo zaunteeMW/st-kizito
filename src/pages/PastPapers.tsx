@@ -149,7 +149,7 @@ export default function PastPapers() {
                     ) : (
                       <div className="space-y-1">
                         <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">PDF, Word or PowerPoint (max 200 MB)</p>
+                        <p className="text-sm text-muted-foreground">PDF, Word or PowerPoint (max 2 GB)</p>
                       </div>
                     )}
                   </div>
