@@ -24,23 +24,8 @@ const queryClient = new QueryClient();
 function AppRoutes() {
   const { student, staff } = useAuth();
 
-  // One-time batch migration: convert all existing PDFs to DOCX in the background.
-  useEffect(() => {
-    if (!student && !staff) return;
-    if (sessionStorage.getItem("pdf_migration_run") === "1") return;
-    sessionStorage.setItem("pdf_migration_run", "1");
-    (async () => {
-      try {
-        const { getBooks, getPapers } = await import("./lib/store");
-        const { batchConvertAll } = await import("./lib/pdf-conversion");
-        const items = [
-          ...getBooks().filter(b => b.fileUrl).map(b => ({ url: b.fileUrl!, name: `${b.title}.pdf` })),
-          ...getPapers().filter(p => p.fileUrl).map(p => ({ url: p.fileUrl!, name: `${p.subject}_${p.year}.pdf` })),
-        ];
-        if (items.length) batchConvertAll(items);
-      } catch (e) { console.warn("Batch conversion skipped", e); }
-    })();
-  }, [student, staff]);
+  // PDF conversion is disabled — PDFs are used as-is. No batch migration.
+
 
   if (!student && !staff) return <Login />;
 
