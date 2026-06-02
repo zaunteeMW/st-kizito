@@ -209,24 +209,41 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
     a.click();
   };
 
-  const handleOpenPdfInNewTab = async () => {
-    if (!fileUrl) return;
+  const openUrlInNewTab = (url: string) => {
+    // Use an anchor click — survives popup blockers better than window.open for blob: URLs.
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const handleOpenPdfInNewTab = () => {
+    if (!fileUrl) {
+      toast.error("No file URL available");
+      return;
+    }
+    console.log("[PDF] Opening:", fileUrl.startsWith("data:") ? "[data URL]" : fileUrl);
     try {
-      // If it's already a remote URL, open directly — no blob needed
-      if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
-        window.open(fileUrl, "_blank", "noopener,noreferrer");
+      // Any non-data URL (http, https, relative path, blob) — open directly.
+      if (!fileUrl.startsWith("data:")) {
+        openUrlInNewTab(fileUrl);
         return;
       }
-      // Only for data: URLs, convert to blob
+      // data: URL → convert to blob URL so the browser serves it as application/pdf.
       const blob = dataUrlToBlob(fileUrl);
-      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
-      window.open(url, "_blank", "noopener,noreferrer");
+      const pdfBlob = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
+      openUrlInNewTab(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      console.error(err);
-      toast.error("Could not open PDF");
+      console.error("[PDF] Open failed:", err);
+      toast.error("Could not open PDF. Try downloading instead.");
     }
   };
+
 
 
   const showZoom = docxHtml !== null;
