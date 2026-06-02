@@ -14,6 +14,138 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          student_name: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          id?: string
+          student_name: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          student_name?: string
+        }
+        Relationships: []
+      }
+      announcements: {
+        Row: {
+          author: string
+          content: string
+          created_at: string
+          date: string
+          id: string
+          priority: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author: string
+          content: string
+          created_at?: string
+          date?: string
+          id?: string
+          priority?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string
+          content?: string
+          created_at?: string
+          date?: string
+          id?: string
+          priority?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      books: {
+        Row: {
+          author: string | null
+          available: boolean
+          category: string | null
+          cover: string | null
+          created_at: string
+          file_url: string | null
+          form: string | null
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author?: string | null
+          available?: boolean
+          category?: string | null
+          cover?: string | null
+          created_at?: string
+          file_url?: string | null
+          form?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string | null
+          available?: boolean
+          category?: string | null
+          cover?: string | null
+          created_at?: string
+          file_url?: string | null
+          form?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      discussion_groups: {
+        Row: {
+          color: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          form: string
+          id: string
+          members: number
+          name: string
+          posts: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          form?: string
+          id?: string
+          members?: number
+          name: string
+          posts?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          form?: string
+          id?: string
+          members?: number
+          name?: string
+          posts?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           conversion_status: string
@@ -49,6 +181,137 @@ export type Database = {
           original_name?: string
           owner_id?: string | null
           processed_file_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      group_posts: {
+        Row: {
+          author: string
+          content: string
+          created_at: string
+          group_id: string
+          id: string
+        }
+        Insert: {
+          author: string
+          content: string
+          created_at?: string
+          group_id: string
+          id?: string
+        }
+        Update: {
+          author?: string
+          content?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_posts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "discussion_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      online_class_notifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          form: string | null
+          id: string
+          room_slug: string
+          scheduled_at: string
+          subject: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          form?: string | null
+          id?: string
+          room_slug: string
+          scheduled_at: string
+          subject?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          form?: string | null
+          id?: string
+          room_slug?: string
+          scheduled_at?: string
+          subject?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      past_papers: {
+        Row: {
+          created_at: string
+          file_url: string | null
+          form: string | null
+          id: string
+          subject: string
+          term: string | null
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          file_url?: string | null
+          form?: string | null
+          id?: string
+          subject: string
+          term?: string | null
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          file_url?: string | null
+          form?: string | null
+          id?: string
+          subject?: string
+          term?: string | null
+          updated_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          created_at: string
+          dob: string
+          form: string | null
+          id: string
+          name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          dob: string
+          form?: string | null
+          id?: string
+          name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dob?: string
+          form?: string | null
+          id?: string
+          name?: string
+          status?: string
           updated_at?: string
         }
         Relationships: []
