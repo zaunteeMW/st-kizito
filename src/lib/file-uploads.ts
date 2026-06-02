@@ -3,7 +3,7 @@
  * Supports PDF, Word (.doc/.docx), PowerPoint (.ppt/.pptx).
  */
 
-export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
 
 export type DocKind = "pdf" | "docx" | "doc" | "pptx" | "ppt";
 
@@ -63,8 +63,9 @@ export function validateUpload(file: File, maxBytes = MAX_UPLOAD_BYTES): FileVal
     return { ok: false, error: "Unsupported file type. Use PDF, Word (.doc/.docx) or PowerPoint (.ppt/.pptx)." };
   }
   if (file.size > maxBytes) {
-    const mb = Math.round(maxBytes / (1024 * 1024));
-    return { ok: false, error: `File exceeds ${mb} MB limit` };
+    const gb = maxBytes / (1024 * 1024 * 1024);
+    const label = gb >= 1 ? `${gb} GB` : `${Math.round(maxBytes / (1024 * 1024))} MB`;
+    return { ok: false, error: `File exceeds ${label} limit` };
   }
   return { ok: true, kind };
 }
