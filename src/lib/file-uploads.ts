@@ -63,8 +63,9 @@ export function validateUpload(file: File, maxBytes = MAX_UPLOAD_BYTES): FileVal
     return { ok: false, error: "Unsupported file type. Use PDF, Word (.doc/.docx) or PowerPoint (.ppt/.pptx)." };
   }
   if (file.size > maxBytes) {
-    const mb = Math.round(maxBytes / (1024 * 1024));
-    return { ok: false, error: `File exceeds ${mb} MB limit` };
+    const gb = maxBytes / (1024 * 1024 * 1024);
+    const label = gb >= 1 ? `${gb} GB` : `${Math.round(maxBytes / (1024 * 1024))} MB`;
+    return { ok: false, error: `File exceeds ${label} limit` };
   }
   return { ok: true, kind };
 }
