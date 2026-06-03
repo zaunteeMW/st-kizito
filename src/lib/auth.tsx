@@ -5,6 +5,7 @@ import {
   isSessionRevoked, isCredentialOverLimit,
 } from "./sessions";
 import { toast } from "sonner";
+import { findStaffUser, type StaffRole } from "./staff-users";
 
 export interface Student {
   name: string;
@@ -14,7 +15,8 @@ export interface Student {
 
 export interface Staff {
   username: string;
-  role: "staff";
+  role: StaffRole;
+  fullName?: string;
 }
 
 interface AuthContextType {
@@ -24,12 +26,9 @@ interface AuthContextType {
   staffLogin: (username: string, password: string) => boolean;
   logout: () => void;
   isStaff: boolean;
+  isAdmin: boolean;
+  isTeacher: boolean;
 }
-
-const STAFF_CREDENTIALS = [
-  { username: "admin", password: "stkizito2026" },
-  { username: "teacher", password: "staff2026" },
-];
 
 const SESSION_KEY = "stkizito_session_id";
 const SHARING_WARNING =
@@ -139,12 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const staffLogin = (username: string, password: string): boolean => {
-    const match = STAFF_CREDENTIALS.find(
-      (c) => c.username === username && c.password === password
-    );
+    const match = findStaffUser(username, password);
     if (!match) return false;
     if (!startSession(`staff:${match.username}`)) return false;
-    const s: Staff = { username: match.username, role: "staff" };
+    const s: Staff = { username: match.username, role: match.role, fullName: match.fullName };
     setStaff(s);
     setStudent(null);
     localStorage.setItem("staff", JSON.stringify(s));
@@ -161,7 +158,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [student]);
 
   return (
-    <AuthContext.Provider value={{ student, staff, login, staffLogin, logout, isStaff: !!staff }}>
+    <AuthContext.Provider
+      value={{
+        student,
+        staff,
+        login,
+        staffLogin,
+        logout,
+        isStaff: !!staff,
+        isAdmin: staff?.role === "admin",
+        isTeacher: staff?.role === "teacher",
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
