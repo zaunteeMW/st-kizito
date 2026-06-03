@@ -5,6 +5,7 @@ import {
   isSessionRevoked, isCredentialOverLimit,
 } from "./sessions";
 import { toast } from "sonner";
+import { findStaffUser, type StaffRole } from "./staff-users";
 
 export interface Student {
   name: string;
@@ -14,7 +15,8 @@ export interface Student {
 
 export interface Staff {
   username: string;
-  role: "staff";
+  role: StaffRole;
+  fullName?: string;
 }
 
 interface AuthContextType {
@@ -24,12 +26,9 @@ interface AuthContextType {
   staffLogin: (username: string, password: string) => boolean;
   logout: () => void;
   isStaff: boolean;
+  isAdmin: boolean;
+  isTeacher: boolean;
 }
-
-const STAFF_CREDENTIALS = [
-  { username: "admin", password: "stkizito2026" },
-  { username: "teacher", password: "staff2026" },
-];
 
 const SESSION_KEY = "stkizito_session_id";
 const SHARING_WARNING =
