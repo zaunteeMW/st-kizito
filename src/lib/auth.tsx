@@ -138,12 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const staffLogin = (username: string, password: string): boolean => {
-    const match = STAFF_CREDENTIALS.find(
-      (c) => c.username === username && c.password === password
-    );
+    const match = findStaffUser(username, password);
     if (!match) return false;
     if (!startSession(`staff:${match.username}`)) return false;
-    const s: Staff = { username: match.username, role: "staff" };
+    const s: Staff = { username: match.username, role: match.role, fullName: match.fullName };
     setStaff(s);
     setStudent(null);
     localStorage.setItem("staff", JSON.stringify(s));
@@ -160,7 +158,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [student]);
 
   return (
-    <AuthContext.Provider value={{ student, staff, login, staffLogin, logout, isStaff: !!staff }}>
+    <AuthContext.Provider
+      value={{
+        student,
+        staff,
+        login,
+        staffLogin,
+        logout,
+        isStaff: !!staff,
+        isAdmin: staff?.role === "admin",
+        isTeacher: staff?.role === "teacher",
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
