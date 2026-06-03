@@ -50,14 +50,14 @@ const Login = () => {
         <header className="text-center space-y-2 animate-fade-in">
           <img
             src={schoolLogo}
-            alt="St Kizito Community School"
+            alt="St Kizito CDSS"
             className="w-28 h-28 sm:w-32 sm:h-32 mx-auto object-contain theme-logo drop-shadow-md"
           />
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
-            St Kizito Community School
+            St Kizito CDSS
           </h1>
           <p className="text-sm text-muted-foreground">
-            Welcome to ST Kizito Community School Portal
+            Welcome to ST Kizito CDSS Portal
           </p>
           <p className="text-xs font-semibold text-primary italic tracking-wider">
             ALWAYS STRIVING FOR EXCELLENCE
@@ -112,10 +112,10 @@ const Login = () => {
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Signing in…
+                    <Loader2 className="w-4 h-4 animate-spin" /> logging in…
                   </>
                 ) : (
-                  "Sign In"
+                  "Log In"
                 )}
               </Button>
             </form>
@@ -131,7 +131,7 @@ const Login = () => {
         </Button>
 
         <footer className="text-center pt-2 space-y-1">
-          <p className="text-sm font-semibold">ST Kizito Community School</p>
+          <p className="text-sm font-semibold">ST Kizito CDSS</p>
           <p className="text-xs text-muted-foreground italic">Always Striving for Excellence</p>
         </footer>
       </div>
