@@ -3,9 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
   LogOut, Menu, X, Users, BarChart3, Play, Video, Sun, Moon, Palette,
+  ShieldCheck, GraduationCap, UserCog,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
@@ -13,7 +15,9 @@ import { getAnnouncements } from "@/lib/store";
 import { getUnreadAnnouncementCount } from "@/lib/activity";
 import { getOnlineClassNotificationCount } from "@/lib/online-class-notifications";
 
-const studentNav = [
+type NavItem = { path: string; label: string; icon: typeof BookOpen };
+
+const studentNav: NavItem[] = [
   { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/groups", label: "Groups", icon: MessageSquare },
@@ -23,23 +27,36 @@ const studentNav = [
   { path: "/online-class", label: "Online Class", icon: Video },
 ];
 
-const staffNav = [
+const adminNav: NavItem[] = [
   { path: "/", label: "Students", icon: Users },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
   { path: "/announcements", label: "Announcements", icon: Megaphone },
   { path: "/online-class", label: "Online Class", icon: Video },
   { path: "/activity", label: "Activity", icon: BarChart3 },
+  { path: "/users", label: "User Management", icon: UserCog },
+];
+
+const teacherNav: NavItem[] = [
+  { path: "/library", label: "Library", icon: BookOpen },
+  { path: "/past-papers", label: "Past Papers", icon: FileText },
+  { path: "/online-class", label: "Online Class", icon: Video },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { student, staff, logout, isStaff } = useAuth();
+  const { student, staff, logout, isStaff, isAdmin, isTeacher } = useAuth();
   const { theme, toggle } = useTheme();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const navItems = isStaff ? staffNav : studentNav;
-  const displayName = isStaff ? staff?.username : student?.name;
-  const roleLabel = isStaff ? "Staff" : "Student";
+
+  const navItems: NavItem[] = isAdmin ? adminNav : isTeacher ? teacherNav : studentNav;
+  const displayName = isStaff ? (staff?.fullName || staff?.username) : student?.name;
+  const roleLabel = isAdmin ? "Admin" : isTeacher ? "Teacher" : "Student";
+  const roleAccent = isAdmin
+    ? "bg-blue-600 text-white"
+    : isTeacher
+      ? "bg-emerald-600 text-white"
+      : "bg-secondary text-secondary-foreground";
 
   const unreadCount = useMemo(() => {
     if (!student) return 0;
@@ -54,16 +71,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [student, staff, isStaff, location.pathname]);
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
+    <div className={cn("min-h-screen flex", isAdmin && "admin-theme")}>
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static",
-        mobileOpen ? "translate-x-0" : "-translate-x-full"
+        "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 lg:static",
+        mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       )}>
         <div className="p-5 border-b flex items-center gap-3">
           <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain theme-logo" />
-          <span className="font-serif text-xl font-bold">St Kizito</span>
-          <button className="lg:hidden ml-auto" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+          <div className="flex-1 min-w-0">
+            <div className="font-serif text-lg font-bold leading-tight truncate">St Kizito</div>
+            {isStaff && (
+              <Badge className={cn("mt-1 text-[10px] px-1.5 py-0 h-4 gap-1 border-transparent", roleAccent)}>
+                {isAdmin ? <ShieldCheck className="w-2.5 h-2.5" /> : <GraduationCap className="w-2.5 h-2.5" />}
+                {roleLabel}
+              </Badge>
+            )}
+          </div>
+          <button className="lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close menu">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -99,25 +123,28 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         <div className="p-4 border-t">
           <div className="flex items-center gap-3">
-            <div className={cn("w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm", isStaff ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>
+            <div className={cn("w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0", roleAccent)}>
               {displayName?.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{displayName}</p>
-              <p className="text-xs text-muted-foreground">{roleLabel}</p>
+              <p className="text-sm font-semibold truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {isStaff ? `${roleLabel} · @${staff?.username}` : "Student"}
+              </p>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* Overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 bg-foreground/20 z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-0 bg-foreground/30 backdrop-blur-sm z-40 lg:hidden animate-in fade-in duration-200" onClick={() => setMobileOpen(false)} />
       )}
 
-      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b bg-card flex items-center px-3 sm:px-4 lg:px-6 gap-3 sticky top-0 z-30">
+        <header className={cn(
+          "h-14 border-b bg-card flex items-center px-3 sm:px-4 lg:px-6 gap-3 sticky top-0 z-30",
+          isAdmin && "border-b-blue-600/40"
+        )}>
           <button className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
@@ -125,28 +152,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {navItems.find(n => n.path === location.pathname)?.label || "St Kizito Community School"}
           </h2>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggle}
-              aria-label={`Theme: ${theme}. Click to switch.`}
-              title={`Theme: ${theme} — click for next`}
-            >
+            <Button variant="ghost" size="icon" onClick={toggle} aria-label={`Theme: ${theme}`}>
               {theme === "dark" ? <Sun className="w-4 h-4" /> : theme === "peach" ? <Palette className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={logout}
-              aria-label="Sign out"
-            >
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={logout}>
               <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
         </header>
-        <main className="flex-1 p-3 sm:p-4 lg:p-6 overflow-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6 overflow-auto bg-background">
           {children}
         </main>
       </div>
