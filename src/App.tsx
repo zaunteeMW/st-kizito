@@ -19,6 +19,7 @@ import UserManagement from "./pages/UserManagement";
 import DashboardLayout from "./components/DashboardLayout";
 import AccessDenied from "./components/AccessDenied";
 import NotFound from "./pages/NotFound";
+import StaffDashboard from "./pages/StaffDashboard";
 
 const queryClient = new QueryClient();
 
@@ -35,8 +36,7 @@ function AppRoutes() {
   if (!student && !staff) return <Login />;
 
   // Teacher-restricted home → Library
-  const staffHome = isAdmin ? <StudentManagement /> : isTeacher ? <Library /> : <Dashboard />;
-
+const staffHome = <StaffDashboard />;
   return (
     <DashboardLayout>
       <Routes>
