@@ -13,11 +13,11 @@ function getScheduledClasses() {
 }
 
 const stats = [
-  { label: "Library Books", value: books.length, icon: BookOpen, color: "bg-primary", path: "/staff/library" },
-  { label: "Discussion Groups", value: discussions.length, icon: MessageSquare, color: "bg-secondary", path: "/staff/groups" },
-  { label: "Past Papers", value: pastPapers.length, icon: FileText, color: "bg-accent", path: "/staff/past-papers" },
-  { label: "Announcements", value: announcements.length, icon: Megaphone, color: "bg-info", path: "/staff/announcements" },
-  { label: "Online Class", value: "Live", icon: Video, color: "bg-destructive", path: "/staff/online-class" },
+  { label: "Library Books", value: books.length, icon: BookOpen, color: "bg-primary", path: "/library" },
+  { label: "Discussion Groups", value: discussions.length, icon: MessageSquare, color: "bg-secondary", path: "/groups" },
+  { label: "Past Papers", value: pastPapers.length, icon: FileText, color: "bg-accent", path: "/past-papers" },
+  { label: "Announcements", value: announcements.length, icon: Megaphone, color: "bg-info", path: "/announcements" },
+  { label: "Online Class", value: "Live", icon: Video, color: "bg-destructive", path: "/online-class" },
 ];
 
 export default function StaffDashboard() {
@@ -34,7 +34,7 @@ export default function StaffDashboard() {
     <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl lg:text-3xl font-bold">
-          Welcome back, {staff?.name?.split(" ")[0] || "Staff"}! 👋
+          Welcome back, {(staff as any)?.fullName?.split(" ")[0] || staff?.username || "Staff"}! 👋
         </h1>
         <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
         <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">ALWAYS STRIVING FOR EXCELLENCE</p>
@@ -65,7 +65,7 @@ export default function StaffDashboard() {
                     </div>
                   </div>
                   <Button size="sm" variant="default" className="gap-1 text-xs" asChild>
-                    <Link to="/staff/online-class">
+                    <Link to="/online-class">
                       <Video className="w-3 h-3" /> Join
                     </Link>
                   </Button>
