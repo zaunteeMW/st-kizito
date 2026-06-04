@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Shield, User, Calendar, Loader2, Lock } from "lucide-react";
+import { Shield, User, Calendar, Loader2, Lock, UserCircle2 } from "lucide-react";
 import FloatingField from "@/components/FloatingField";
 import LoginShell from "@/components/LoginShell";
 import StaffLogin from "./StaffLogin";
@@ -44,19 +44,28 @@ const Login = () => {
 
   return (
     <LoginShell
+      heading="Welcome Back!"
+      subheading="Sign in to access your student portal"
+      headingIcon={<UserCircle2 className="w-6 h-6" />}
       footerAction={
         <Button
-          variant="outline"
-          className="w-full gap-2 h-11 rounded-2xl"
+          type="button"
           onClick={() => setShowStaff(true)}
+          className="w-full h-12 gap-2 rounded-2xl bg-slate-900 text-white border border-slate-700 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 shadow-md"
         >
           <Shield className="w-4 h-4" /> Staff Login
         </Button>
       }
     >
       <Card className="border rounded-3xl shadow-xl backdrop-blur-sm bg-card/95 animate-fade-in">
-        <CardHeader className="pb-3">
-          <h2 className="text-xl font-semibold text-center">Student Login</h2>
+        <CardHeader className="pb-2">
+          <h3 className="text-lg font-semibold text-center text-primary">
+            Student Login
+            <span className="block mx-auto mt-1 h-0.5 w-16 bg-primary/40 rounded-full" />
+          </h3>
+          <p className="text-xs text-center text-muted-foreground mt-2">
+            Use your registered name and date of birth to sign in.
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -98,7 +107,7 @@ const Login = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-12 text-base font-semibold transition-transform hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+              className="w-full h-12 text-base font-semibold rounded-2xl transition-transform hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
               size="lg"
             >
               {loading ? (
@@ -107,7 +116,7 @@ const Login = () => {
                 </>
               ) : (
                 <>
-                  <Lock className="w-4 h-4" /> Login
+                  <Lock className="w-4 h-4" /> Login to Portal
                 </>
               )}
             </Button>

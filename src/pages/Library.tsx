@@ -13,8 +13,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Search, BookOpen, Download, Plus, Pencil, Trash2, Upload, FileText } from "lucide-react";
+import { Search, BookOpen, Download, Plus, Pencil, Trash2, Upload, FileText, Heart } from "lucide-react";
 import { toast } from "sonner";
+import { getLoves, loveBook } from "@/lib/book-loves";
+
 
 type BookForm = { title: string; author: string; category: string; form: string; cover: string; fileUrl: string };
 const emptyForm: BookForm = { title: "", author: "", category: "", form: "Form 1", cover: "📘", fileUrl: "" };
@@ -30,6 +32,19 @@ export default function Library() {
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
+  const [loves, setLoves] = useState<Record<string, number>>(getLoves);
+
+  const bumpLove = (id: string) => {
+    loveBook(id);
+    setLoves(getLoves());
+  };
+
+  const mostLoved = [...books]
+    .map((b) => ({ ...b, _loves: loves[b.id] || 0 }))
+    .filter((b) => b._loves > 0)
+    .sort((a, b) => b._loves - a._loves)
+    .slice(0, 4);
+
 
   const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
 
@@ -224,6 +239,30 @@ export default function Library() {
         </Select>
       </div>
 
+      {mostLoved.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold flex items-center gap-2 text-primary">
+            <Heart className="w-5 h-5 fill-current text-rose-500" /> Most Loved Books
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {mostLoved.map((book) => (
+              <Card key={`loved-${book.id}`} className="border-2 border-rose-200/60 bg-rose-50/30 dark:bg-rose-950/10">
+                <CardContent className="p-4 space-y-2">
+                  <div className="text-4xl text-center py-2">{book.cover}</div>
+                  <p className="font-semibold text-sm leading-tight line-clamp-2">{book.title}</p>
+                  <div className="flex items-center justify-between text-xs">
+                    <Badge variant="outline" className="text-[10px]">{book.form}</Badge>
+                    <span className="flex items-center gap-1 text-rose-600 font-medium">
+                      <Heart className="w-3 h-3 fill-current" /> {book._loves}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
       {sortedForms.map(formName => (
         <div key={formName} className="space-y-3">
           <h2 className="text-lg font-semibold text-primary">{formName}</h2>
@@ -236,12 +275,20 @@ export default function Library() {
                     <p className="font-semibold text-sm leading-tight">{book.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{book.author}</p>
                   </div>
-                  <Badge variant="outline" className="text-xs">{book.category}</Badge>
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline" className="text-xs">{book.category}</Badge>
+                    {(loves[book.id] || 0) > 0 && (
+                      <span className="flex items-center gap-1 text-[11px] text-rose-600 font-medium">
+                        <Heart className="w-3 h-3 fill-current" /> {loves[book.id]}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" className="flex-1 text-xs h-7 gap-1" onClick={() => {
                       if (book.fileUrl) {
                         const ext = getDocKind(book.fileUrl) || "pdf";
                         setReader({ url: book.fileUrl, name: `${book.title}.${ext}`, title: book.title });
+                        bumpLove(book.id);
                       } else toast.info("File not yet available.");
                     }}>
                       <BookOpen className="w-3 h-3" /> Read
@@ -260,10 +307,12 @@ export default function Library() {
                       a.href = url;
                       a.download = `${book.title}.pdf`;
                       a.click();
+                      bumpLove(book.id);
                     }}>
                       <Download className="w-3 h-3" /> Download
                     </Button>
                   </div>
+
                   {isStaff && (
                     <div className="flex gap-1 pt-1 border-t">
                       <Button variant="ghost" size="sm" className="flex-1 text-xs h-7 gap-1" onClick={() => handleEdit(book)}>

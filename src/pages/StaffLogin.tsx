@@ -47,11 +47,14 @@ const StaffLogin = ({ onBack }: StaffLoginProps) => {
 
   return (
     <LoginShell
+      heading="Staff Sign In"
+      subheading="Use your staff credentials to continue"
+      headingIcon={<Shield className="w-6 h-6" />}
       footerAction={
         <Button
           type="button"
           variant="outline"
-          className="w-full gap-2 h-11 rounded-2xl"
+          className="w-full gap-2 h-12 rounded-2xl"
           onClick={onBack}
         >
           <ArrowLeft className="w-4 h-4" /> Back to Student Login
@@ -59,11 +62,11 @@ const StaffLogin = ({ onBack }: StaffLoginProps) => {
       }
     >
       <Card className="border rounded-3xl shadow-xl backdrop-blur-sm bg-card/95 animate-fade-in">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-center gap-2 text-primary">
-            <Shield className="w-4 h-4" />
-            <h2 className="text-xl font-semibold text-center">Staff Login</h2>
-          </div>
+        <CardHeader className="pb-2">
+          <h3 className="text-lg font-semibold text-center text-primary">
+            Staff Login
+            <span className="block mx-auto mt-1 h-0.5 w-16 bg-primary/40 rounded-full" />
+          </h3>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -107,7 +110,7 @@ const StaffLogin = ({ onBack }: StaffLoginProps) => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-12 text-base font-semibold transition-transform hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+              className="w-full h-12 text-base font-semibold rounded-2xl transition-transform hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
               size="lg"
             >
               {loading ? (
