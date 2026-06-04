@@ -1,11 +1,20 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Shield, ArrowLeft } from "lucide-react";
-import schoolLogo from "@/assets/school-logo.png";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Shield, ArrowLeft, User, Lock, Loader2 } from "lucide-react";
+import FloatingField from "@/components/FloatingField";
+import LoginShell from "@/components/LoginShell";
+
+const GENERIC_ERROR = "Invalid username or password.";
 
 interface StaffLoginProps {
   onBack: () => void;
@@ -15,76 +24,122 @@ const StaffLogin = ({ onBack }: StaffLoginProps) => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const { staffLogin } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!username.trim() || !password) {
-      setError("Please fill in all fields");
+      setError(GENERIC_ERROR);
       return;
     }
-    const success = staffLogin(username.trim(), password);
-    if (!success) {
-      setError("Invalid staff credentials");
+    setLoading(true);
+    try {
+      await new Promise((r) => setTimeout(r, 300));
+      const success = staffLogin(username.trim(), password);
+      if (!success) setError(GENERIC_ERROR);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center space-y-3">
-          <img src={schoolLogo} alt="St Kizito Community School" className="w-20 h-20 mx-auto object-contain theme-logo" />
-          <h1 className="text-3xl font-bold tracking-tight">St Kizito Community School</h1>
+    <LoginShell
+      footerAction={
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full gap-2 h-11 rounded-2xl"
+          onClick={onBack}
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Student Login
+        </Button>
+      }
+    >
+      <Card className="border rounded-3xl shadow-xl backdrop-blur-sm bg-card/95 animate-fade-in">
+        <CardHeader className="pb-3">
           <div className="flex items-center justify-center gap-2 text-primary">
-            <Shield className="w-5 h-5" />
-            <p className="text-sm font-semibold italic tracking-wide">STAFF PORTAL</p>
-          </div>
-        </div>
-
-        <Card className="border-2">
-          <CardHeader className="pb-4">
+            <Shield className="w-4 h-4" />
             <h2 className="text-xl font-semibold text-center">Staff Login</h2>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  className="h-12"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-12"
-                />
-              </div>
-              {error && (
-                <p className="text-sm text-destructive text-center">{error}</p>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <FloatingField
+              id="staff-username"
+              label="Username"
+              icon={<User className="w-4 h-4" />}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+            />
+            <FloatingField
+              id="staff-password"
+              label="Password"
+              icon={<Lock className="w-4 h-4" />}
+              type="password"
+              passwordToggle
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setForgotOpen(true)}
+                className="text-xs font-medium text-primary hover:underline focus:outline-none focus:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+
+            {error && (
+              <p role="alert" className="text-sm text-destructive text-center">
+                {error}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 text-base font-semibold transition-transform hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+              size="lg"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> signing in…
+                </>
+              ) : (
+                <>
+                  <Shield className="w-4 h-4" /> Sign In
+                </>
               )}
-              <Button type="submit" className="w-full h-12 text-base font-semibold" size="lg">
-                Sign In as Staff
-              </Button>
-              <Button type="button" variant="ghost" className="w-full gap-2" onClick={onBack}>
-                <ArrowLeft className="w-4 h-4" /> Back to Student Login
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset your password</DialogTitle>
+            <DialogDescription>
+              For security, staff passwords can only be reset by an
+              administrator. Please contact the school admin — they can issue
+              you a new password from the User Management page.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setForgotOpen(false)} className="w-full">Got it</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </LoginShell>
   );
 };
 
