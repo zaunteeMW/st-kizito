@@ -77,7 +77,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       )}>
         <div className="p-5 border-b flex items-center gap-3">
-          <img src={schoolLogo} alt="St Kizito Community School" className="w-9 h-9 rounded-xl object-contain theme-logo" />
+          <img src={schoolLogo} alt="St Kizito CDSS" className="w-9 h-9 rounded-xl object-contain theme-logo" />
           <div className="flex-1 min-w-0">
             <div className="font-serif text-lg font-bold leading-tight truncate">St Kizito</div>
             {isStaff && (
@@ -149,7 +149,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <Menu className="w-5 h-5" />
           </button>
           <h2 className="font-serif text-base sm:text-lg font-semibold truncate">
-            {navItems.find(n => n.path === location.pathname)?.label || "St Kizito Community School"}
+            {navItems.find(n => n.path === location.pathname)?.label || "St Kizito CDSS"}
           </h2>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <Button variant="ghost" size="icon" onClick={toggle} aria-label={`Theme: ${theme}`}>
