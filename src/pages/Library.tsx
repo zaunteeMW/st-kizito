@@ -13,8 +13,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Search, BookOpen, Download, Plus, Pencil, Trash2, Upload, FileText } from "lucide-react";
+import { Search, BookOpen, Download, Plus, Pencil, Trash2, Upload, FileText, Heart } from "lucide-react";
 import { toast } from "sonner";
+import { getLoves, loveBook } from "@/lib/book-loves";
+
 
 type BookForm = { title: string; author: string; category: string; form: string; cover: string; fileUrl: string };
 const emptyForm: BookForm = { title: "", author: "", category: "", form: "Form 1", cover: "📘", fileUrl: "" };
@@ -30,6 +32,19 @@ export default function Library() {
   const [fileName, setFileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [reader, setReader] = useState<{ url: string; name: string; title: string } | null>(null);
+  const [loves, setLoves] = useState<Record<string, number>>(getLoves);
+
+  const bumpLove = (id: string) => {
+    loveBook(id);
+    setLoves(getLoves());
+  };
+
+  const mostLoved = [...books]
+    .map((b) => ({ ...b, _loves: loves[b.id] || 0 }))
+    .filter((b) => b._loves > 0)
+    .sort((a, b) => b._loves - a._loves)
+    .slice(0, 4);
+
 
   const persist = (updated: Book[]) => { setBooksState(updated); saveBooks(updated); };
 
