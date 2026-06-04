@@ -1,3 +1,4 @@
-# Welcome to your Lovable project
+# Welcome to modern school portal 
+project
 
 TODO: Document your project here
