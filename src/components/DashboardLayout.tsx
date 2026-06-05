@@ -81,6 +81,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     return getOnlineClassNotificationCount(name, student?.form);
   }, [student, staff, isStaff, location.pathname]);
 
+  // Teacher notifications: new announcements + problem reports
+  const [teacherUnread, setTeacherUnread] = useState(0);
+  useEffect(() => {
+    if (!isTeacher || !staff?.username) return;
+    const tick = () => setTeacherUnread(getTeacherUnread(staff.username));
+    tick();
+    const id = window.setInterval(tick, 5000);
+    return () => window.clearInterval(id);
+  }, [isTeacher, staff?.username, location.pathname]);
+  useEffect(() => {
+    if (isTeacher && staff?.username && location.pathname === "/announcements") {
+      markTeacherSeen(staff.username);
+      setTeacherUnread(0);
+    }
+  }, [isTeacher, staff?.username, location.pathname]);
+
+
   return (
     <div className={cn("min-h-screen flex", isAdmin && "admin-theme")}>
       <aside className={cn(
