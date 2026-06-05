@@ -121,8 +121,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {navItems.map(({ path, label, icon: Icon }) => {
+          {navItems.map(({ path, label, icon: Icon, badge }) => {
             const active = location.pathname === path;
+            const showStudentAnnBadge = label === "Announcements" && !isStaff && unreadCount > 0;
+            const showTeacherAnnBadge = label === "Announcements" && isTeacher && teacherUnread > 0;
+            const annBadgeCount = showTeacherAnnBadge ? teacherUnread : unreadCount;
             return (
               <Link
                 key={path}
@@ -137,9 +140,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               >
                 <Icon className={cn("w-5 h-5 shrink-0", active && "text-primary")} />
                 <span className="flex-1 truncate">{label}</span>
-                {label === "Announcements" && !isStaff && unreadCount > 0 && (
-                  <span className="bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                    {unreadCount > 9 ? "9+" : unreadCount}
+                {badge === "admin" && isAdmin && (
+                  <span className="text-[9px] uppercase tracking-wide font-semibold bg-blue-600/15 text-blue-600 px-1.5 py-0.5 rounded">
+                    Admin
+                  </span>
+                )}
+                {badge === "readonly" && !isAdmin && (
+                  <span className="text-[9px] uppercase tracking-wide font-semibold bg-muted text-muted-foreground px-1.5 py-0.5 rounded">
+                    Read Only
+                  </span>
+                )}
+                {(showStudentAnnBadge || showTeacherAnnBadge) && (
+                  <span className="bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                    {annBadgeCount > 9 ? "9+" : annBadgeCount}
                   </span>
                 )}
                 {label === "Online Class" && onlineClassCount > 0 && (
@@ -151,6 +164,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
+
 
 
         <div className="p-4 border-t">
