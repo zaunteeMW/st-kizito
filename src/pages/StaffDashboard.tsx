@@ -36,7 +36,7 @@ export default function StaffDashboard() {
         <h1 className="text-2xl lg:text-3xl font-bold">
           Welcome back, {(staff as any)?.fullName?.split(" ")[0] || staff?.username || "Staff"}! 👋
         </h1>
-        <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
+        <p className="text-muted-foreground mt-1">Good to have you here. Let's make today count.</p>
         <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">ALWAYS STRIVING FOR EXCELLENCE</p>
       </div>
 
