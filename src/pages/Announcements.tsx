@@ -129,7 +129,7 @@ export default function Announcements() {
                     <p className="text-sm text-muted-foreground mt-2">{a.content}</p>
                     <div className="flex items-center justify-between mt-3">
                       <p className="text-xs text-muted-foreground">{a.author} · {a.date}</p>
-                      {isStaff && (
+                      {isAdmin && (
                         <div className="flex gap-1">
                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(a)}><Pencil className="w-3 h-3" /></Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(a.id)}><Trash2 className="w-3 h-3" /></Button>
