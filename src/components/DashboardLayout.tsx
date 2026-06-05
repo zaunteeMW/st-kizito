@@ -1,4 +1,4 @@
-import { ReactNode, useState, useMemo } from "react";
+import { ReactNode, useState, useMemo, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
@@ -7,41 +7,52 @@ import { Badge } from "@/components/ui/badge";
 import {
   BookOpen, MessageSquare, FileText, Megaphone, LayoutDashboard,
   LogOut, Menu, X, Users, BarChart3, Play, Video, Sun, Moon, Palette,
-  ShieldCheck, GraduationCap, UserCog,
+  ShieldCheck, GraduationCap, UserCog, LifeBuoy, Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/school-logo.png";
 import { getAnnouncements } from "@/lib/store";
 import { getUnreadAnnouncementCount } from "@/lib/activity";
 import { getOnlineClassNotificationCount } from "@/lib/online-class-notifications";
+import { getUnreadCount as getTeacherUnread, markAllSeen as markTeacherSeen } from "@/lib/notifications";
 
-type NavItem = { path: string; label: string; icon: typeof BookOpen };
+type NavBadge = "admin" | "readonly";
+type NavItem = { path: string; label: string; icon: typeof BookOpen; badge?: NavBadge };
 
 const studentNav: NavItem[] = [
-  { path: "/", label: "Home", icon: LayoutDashboard },
+  { path: "/", label: "Home", icon: Home },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/groups", label: "Groups", icon: MessageSquare },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
-  { path: "/announcements", label: "Announcements", icon: Megaphone },
-  { path: "/tutorials", label: "Tutorials", icon: Play },
+  { path: "/announcements", label: "Announcements", icon: Megaphone, badge: "readonly" },
+  { path: "/tutorials", label: "Tutorials", icon: Play, badge: "readonly" },
   { path: "/online-class", label: "Online Class", icon: Video },
+  { path: "/help", label: "Help & Support", icon: LifeBuoy },
 ];
 
 const adminNav: NavItem[] = [
-  { path: "/", label: "Students", icon: Users },
+  { path: "/", label: "Home", icon: Home },
+  { path: "/students", label: "Students", icon: Users, badge: "admin" },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
-  { path: "/announcements", label: "Announcements", icon: Megaphone },
+  { path: "/announcements", label: "Announcements", icon: Megaphone, badge: "admin" },
+  { path: "/tutorials", label: "Tutorials", icon: Play, badge: "admin" },
   { path: "/online-class", label: "Online Class", icon: Video },
-  { path: "/activity", label: "Activity", icon: BarChart3 },
-  { path: "/users", label: "User Management", icon: UserCog },
+  { path: "/activity", label: "Activity", icon: BarChart3, badge: "admin" },
+  { path: "/users", label: "User Management", icon: UserCog, badge: "admin" },
+  { path: "/help", label: "Help & Support", icon: LifeBuoy },
 ];
 
 const teacherNav: NavItem[] = [
+  { path: "/", label: "Home", icon: Home },
   { path: "/library", label: "Library", icon: BookOpen },
   { path: "/past-papers", label: "Past Papers", icon: FileText },
+  { path: "/announcements", label: "Announcements", icon: Megaphone, badge: "readonly" },
+  { path: "/tutorials", label: "Tutorials", icon: Play, badge: "readonly" },
   { path: "/online-class", label: "Online Class", icon: Video },
+  { path: "/help", label: "Help & Support", icon: LifeBuoy },
 ];
+
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { student, staff, logout, isStaff, isAdmin, isTeacher } = useAuth();
