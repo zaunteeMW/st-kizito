@@ -51,7 +51,7 @@ export default function Dashboard() {
         <h1 className="text-2xl lg:text-3xl font-bold">
           Welcome back, {student?.name.split(" ")[0]}! 👋
         </h1>
-        <p className="text-muted-foreground mt-1">Here's what's happening at school today.</p>
+        <p className="text-muted-foreground mt-1">Good to have you here.Learn, grow, and make today count.</p>
         <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">REMEMBER EDUCATION IS A KEY</p>
       </div>
 
