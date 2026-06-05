@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertTriangle, Info, Bell, Plus, Pencil, Trash2 } from "lucide-react";
+import { addTeacherNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 
 const priorityConfig = {
@@ -24,7 +25,7 @@ type AnnForm = { title: string; content: string; priority: "high" | "medium" | "
 const emptyForm: AnnForm = { title: "", content: "", priority: "medium", author: "" };
 
 export default function Announcements() {
-  const { isStaff, staff, student } = useAuth();
+  const { isStaff, isAdmin, staff, student } = useAuth();
   const [items, setItems] = useState<Announcement[]>(getAnnouncements);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
@@ -48,6 +49,7 @@ export default function Announcements() {
     } else {
       const newAnn: Announcement = { ...annForm, id: Date.now().toString(), date: new Date().toISOString().split("T")[0], author: annForm.author || staff?.username || "Staff" };
       persist([newAnn, ...items]);
+      addTeacherNotification({ type: "announcement", title: newAnn.title, body: newAnn.content, author: newAnn.author });
       toast.success("Announcement posted");
     }
     setDialogOpen(false); setEditing(null); setAnnForm(emptyForm);
@@ -68,7 +70,7 @@ export default function Announcements() {
           <h1 className="text-2xl font-bold">Announcements</h1>
           <p className="text-muted-foreground mt-1">Stay updated with the latest school news.</p>
         </div>
-        {isStaff && (
+        {isAdmin && (
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditing(null); setAnnForm(emptyForm); } }}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="w-4 h-4" /> New Announcement</Button>
@@ -127,7 +129,7 @@ export default function Announcements() {
                     <p className="text-sm text-muted-foreground mt-2">{a.content}</p>
                     <div className="flex items-center justify-between mt-3">
                       <p className="text-xs text-muted-foreground">{a.author} · {a.date}</p>
-                      {isStaff && (
+                      {isAdmin && (
                         <div className="flex gap-1">
                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(a)}><Pencil className="w-3 h-3" /></Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(a.id)}><Trash2 className="w-3 h-3" /></Button>
