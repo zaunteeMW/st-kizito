@@ -70,7 +70,7 @@ export default function Announcements() {
           <h1 className="text-2xl font-bold">Announcements</h1>
           <p className="text-muted-foreground mt-1">Stay updated with the latest school news.</p>
         </div>
-        {isStaff && (
+        {isAdmin && (
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditing(null); setAnnForm(emptyForm); } }}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="w-4 h-4" /> New Announcement</Button>
