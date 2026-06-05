@@ -25,7 +25,7 @@ type AnnForm = { title: string; content: string; priority: "high" | "medium" | "
 const emptyForm: AnnForm = { title: "", content: "", priority: "medium", author: "" };
 
 export default function Announcements() {
-  const { isStaff, staff, student } = useAuth();
+  const { isStaff, isAdmin, staff, student } = useAuth();
   const [items, setItems] = useState<Announcement[]>(getAnnouncements);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
