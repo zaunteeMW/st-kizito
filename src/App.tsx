@@ -20,6 +20,7 @@ import DashboardLayout from "./components/DashboardLayout";
 import AccessDenied from "./components/AccessDenied";
 import NotFound from "./pages/NotFound";
 import StaffDashboard from "./pages/StaffDashboard";
+import HelpSupport from "./pages/HelpSupport";
 
 const queryClient = new QueryClient();
 
@@ -31,12 +32,11 @@ function StaffOnly({ children, adminOnly = false }: { children: React.ReactNode;
 }
 
 function AppRoutes() {
-  const { student, staff, isAdmin, isTeacher } = useAuth();
+  const { student, staff, isTeacher } = useAuth();
 
   if (!student && !staff) return <Login />;
 
-  // Teacher-restricted home → Library
-const staffHome = <StaffDashboard />;
+  const staffHome = <StaffDashboard />;
   return (
     <DashboardLayout>
       <Routes>
@@ -45,11 +45,12 @@ const staffHome = <StaffDashboard />;
         <Route path="/library" element={<Library />} />
         <Route path="/groups" element={isTeacher ? <AccessDenied /> : <Groups />} />
         <Route path="/past-papers" element={<PastPapers />} />
-        <Route path="/announcements" element={isTeacher ? <AccessDenied /> : <Announcements />} />
-        <Route path="/tutorials" element={isTeacher ? <AccessDenied /> : <Tutorials />} />
+        <Route path="/announcements" element={<Announcements />} />
+        <Route path="/tutorials" element={<Tutorials />} />
         <Route path="/online-class" element={<OnlineClass />} />
         <Route path="/activity" element={<StaffOnly adminOnly>{<ActivityStats />}</StaffOnly>} />
         <Route path="/users" element={<StaffOnly adminOnly>{<UserManagement />}</StaffOnly>} />
+        <Route path="/help" element={<HelpSupport />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </DashboardLayout>
