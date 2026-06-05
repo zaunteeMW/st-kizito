@@ -49,6 +49,7 @@ export default function Announcements() {
     } else {
       const newAnn: Announcement = { ...annForm, id: Date.now().toString(), date: new Date().toISOString().split("T")[0], author: annForm.author || staff?.username || "Staff" };
       persist([newAnn, ...items]);
+      addTeacherNotification({ type: "announcement", title: newAnn.title, body: newAnn.content, author: newAnn.author });
       toast.success("Announcement posted");
     }
     setDialogOpen(false); setEditing(null); setAnnForm(emptyForm);
