@@ -15,6 +15,7 @@ import { getAnnouncements } from "@/lib/store";
 import { getUnreadAnnouncementCount } from "@/lib/activity";
 import { getOnlineClassNotificationCount } from "@/lib/online-class-notifications";
 import { getUnreadCount as getTeacherUnread, markAllSeen as markTeacherSeen } from "@/lib/notifications";
+import { listTickets, getUserTicketUnread } from "@/lib/support-tickets";
 
 type NavBadge = "admin" | "readonly";
 type NavItem = { path: string; label: string; icon: typeof BookOpen; badge?: NavBadge };
@@ -97,6 +98,24 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   }, [isTeacher, staff?.username, location.pathname]);
 
+  // Help & Support unread (admin responses / status changes) — students + teachers only
+  const [supportUnread, setSupportUnread] = useState(0);
+  useEffect(() => {
+    if (isAdmin) return;
+    const id = isStaff ? staff?.username && `staff:${staff.username}` : student?.name && `student:${student.name}`;
+    if (!id) return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const list = await listTickets({ submitterId: id });
+        if (alive) setSupportUnread(getUserTicketUnread(id, list));
+      } catch {}
+    };
+    tick();
+    const t = window.setInterval(tick, 15000);
+    return () => { alive = false; window.clearInterval(t); };
+  }, [isStaff, isAdmin, staff?.username, student?.name, location.pathname]);
+
 
   return (
     <div className={cn("min-h-screen flex", isAdmin && "admin-theme")}>
@@ -160,6 +179,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     {onlineClassCount > 9 ? "9+" : onlineClassCount}
                   </span>
                 )}
+                {label === "Help & Support" && supportUnread > 0 && (
+                  <span className="bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                    {supportUnread > 9 ? "9+" : supportUnread}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -198,6 +222,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {navItems.find(n => n.path === location.pathname)?.label || "St Kizito CDSS"}
           </h2>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {!isAdmin && location.pathname !== "/help" && (
+              <Button asChild variant="outline" size="sm" className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10">
+                <Link to="/help">
+                  <LifeBuoy className="w-4 h-4" />
+                  <span className="hidden sm:inline">Need Help?</span>
+                </Link>
+              </Button>
+            )}
             <Button variant="ghost" size="icon" onClick={toggle} aria-label={`Theme: ${theme}`}>
               {theme === "dark" ? <Sun className="w-4 h-4" /> : theme === "peach" ? <Palette className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
