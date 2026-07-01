@@ -85,12 +85,10 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
       setSearchOpen(false);
 
       try {
-        // ===== PDF: do NOT render inline (Chrome blocks iframes for some PDFs).
-        // Show metadata card with "Open in new tab" and "Download" actions instead.
-        if (originalKind === "pdf") {
+        // ===== PDF & PPT/PPTX: show metadata card (no inline preview) =====
+        if (originalKind === "pdf" || originalKind === "ppt" || originalKind === "pptx") {
           return;
         }
-
 
         // ===== DOCX =====
         if (originalKind === "docx") {
@@ -101,31 +99,8 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
           return;
         }
 
-        // ===== PPT / PPTX: convert to PDF and view =====
-        if (originalKind === "ppt" || originalKind === "pptx") {
-          const hash = await hashString(fileUrl);
-          let pdfData = getCached(hash, "pdf");
-          if (!pdfData) {
-            setConverting(true);
-            pdfData = await convertToPdf(fileUrl, fileName, originalKind);
-            if (!cancelled) setConverting(false);
-          }
-          if (pdfData) {
-            const blob = dataUrlToBlob(pdfData);
-            createdUrl = URL.createObjectURL(blob);
-            if (!cancelled) {
-              setPdfBlobUrl(createdUrl);
-              setUsingConverted(true);
-            }
-            return;
-          }
-          // No fallback preview for PPT; show message
-          return;
-        }
-
         // ===== .doc legacy =====
         if (originalKind === "doc") {
-          // Cannot preview natively; user can download as PDF
           return;
         }
 
@@ -189,12 +164,20 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
   }, [query, docxHtml]);
 
   const baseName = (fileName || "document").replace(/\.(pdf|docx?|pptx?)$/i, "");
+  const isPpt = originalKind === "ppt" || originalKind === "pptx";
 
   const handleDownload = async () => {
     if (!fileUrl) return;
-    // Always download as PDF.
+    // PowerPoint & PDF: download in original format. Other types: convert to PDF.
+    if (originalKind === "pdf" || isPpt) {
+      const a = document.createElement("a");
+      a.href = fileUrl;
+      a.download = `${baseName}.${originalKind}`;
+      a.click();
+      return;
+    }
     let pdfUrl = fileUrl;
-    if (originalKind && originalKind !== "pdf") {
+    if (originalKind) {
       toast.info("Preparing PDF download…");
       const converted = await convertToPdf(fileUrl, fileName, originalKind);
       if (converted) {
@@ -210,7 +193,6 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
   };
 
   const openUrlInNewTab = (url: string) => {
-    // Use an anchor click — survives popup blockers better than window.open for blob: URLs.
     const a = document.createElement("a");
     a.href = url;
     a.target = "_blank";
@@ -220,27 +202,37 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
     a.remove();
   };
 
-  const handleOpenPdfInNewTab = () => {
+  const handleOpenInNewTab = () => {
     if (!fileUrl) {
       toast.error("No file URL available");
       return;
     }
-    console.log("[PDF] Opening:", fileUrl.startsWith("data:") ? "[data URL]" : fileUrl);
     try {
-      // Any non-data URL (http, https, relative path, blob) — open directly.
+      // PowerPoint remote URLs → Office Online viewer for in-browser preview.
+      if (isPpt && !fileUrl.startsWith("data:")) {
+        const viewer = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(fileUrl)}`;
+        openUrlInNewTab(viewer);
+        return;
+      }
+      // PowerPoint data URL → cannot preview inline; trigger download.
+      if (isPpt) {
+        handleDownload();
+        return;
+      }
+      // Non-data URL — open directly.
       if (!fileUrl.startsWith("data:")) {
         openUrlInNewTab(fileUrl);
         return;
       }
-      // data: URL → convert to blob URL so the browser serves it as application/pdf.
+      // data: URL → convert to blob URL (PDF).
       const blob = dataUrlToBlob(fileUrl);
       const pdfBlob = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" });
       const url = URL.createObjectURL(pdfBlob);
       openUrlInNewTab(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      console.error("[PDF] Open failed:", err);
-      toast.error("Could not open PDF. Try downloading instead.");
+      console.error("[Open] Failed:", err);
+      toast.error("Could not open file. Try downloading instead.");
     }
   };
 
@@ -278,9 +270,9 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
                 </>
               )}
               <Button size="sm" variant="outline" className="gap-1.5 hidden sm:inline-flex" onClick={handleDownload}>
-                <Download className="w-3.5 h-3.5" /> PDF
+                <Download className="w-3.5 h-3.5" /> {isPpt ? (originalKind === "pptx" ? "PPTX" : "PPT") : "PDF"}
               </Button>
-              <Button size="icon" variant="outline" className="h-8 w-8 sm:hidden" onClick={handleDownload} title="Download PDF">
+              <Button size="icon" variant="outline" className="h-8 w-8 sm:hidden" onClick={handleDownload} title="Download">
                 <Download className="w-4 h-4" />
               </Button>
             </div>
@@ -309,7 +301,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
               <p className="text-sm">{converting ? "Preparing Read Mode…" : "Opening document…"}</p>
               {converting && <p className="text-xs">Converting document for the best reading experience.</p>}
             </div>
-          ) : originalKind === "pdf" ? (
+          ) : originalKind === "pdf" || isPpt ? (
             <div className="h-full flex items-center justify-center p-4 sm:p-8">
               <div className="w-full max-w-md bg-background border rounded-xl shadow-sm p-6 sm:p-8 flex flex-col items-center text-center gap-5">
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
@@ -332,15 +324,17 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
                   </div>
                 </div>
                 <div className="w-full flex flex-col sm:flex-row gap-2 pt-1">
-                  <Button onClick={handleOpenPdfInNewTab} className="gap-1.5 flex-1">
-                    <ExternalLink className="w-4 h-4" /> Open PDF
+                  <Button onClick={handleOpenInNewTab} className="gap-1.5 flex-1">
+                    <ExternalLink className="w-4 h-4" /> {isPpt ? "Open Presentation" : "Open PDF"}
                   </Button>
                   <Button onClick={handleDownload} variant="outline" className="gap-1.5 flex-1">
                     <Download className="w-4 h-4" /> Download
                   </Button>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  PDFs open in a new browser tab for the best viewing experience.
+                  {isPpt
+                    ? "PowerPoint files open in an online viewer and download in their original format."
+                    : "PDFs open in a new browser tab for the best viewing experience."}
                 </p>
               </div>
             </div>
@@ -380,7 +374,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
               </div>
             </div>
 
-          ) : originalKind === "doc" || originalKind === "ppt" || originalKind === "pptx" ? (
+          ) : originalKind === "doc" ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="w-10 h-10 text-muted-foreground/40" />
               <p className="text-sm font-medium">Preview unavailable for this file.</p>
