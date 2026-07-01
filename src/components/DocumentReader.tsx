@@ -374,7 +374,7 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
               </div>
             </div>
 
-          ) : originalKind === "doc" || originalKind === "ppt" || originalKind === "pptx" ? (
+          ) : originalKind === "doc" ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="w-10 h-10 text-muted-foreground/40" />
               <p className="text-sm font-medium">Preview unavailable for this file.</p>
