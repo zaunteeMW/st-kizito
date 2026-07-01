@@ -164,10 +164,18 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
   }, [query, docxHtml]);
 
   const baseName = (fileName || "document").replace(/\.(pdf|docx?|pptx?)$/i, "");
+  const isPpt = originalKind === "ppt" || originalKind === "pptx";
 
   const handleDownload = async () => {
     if (!fileUrl) return;
-    // Always download as PDF.
+    // PowerPoint & PDF: download in original format. Other types: convert to PDF.
+    if (originalKind === "pdf" || isPpt) {
+      const a = document.createElement("a");
+      a.href = fileUrl;
+      a.download = `${baseName}.${originalKind}`;
+      a.click();
+      return;
+    }
     let pdfUrl = fileUrl;
     if (originalKind && originalKind !== "pdf") {
       toast.info("Preparing PDF download…");
@@ -185,7 +193,6 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
   };
 
   const openUrlInNewTab = (url: string) => {
-    // Use an anchor click — survives popup blockers better than window.open for blob: URLs.
     const a = document.createElement("a");
     a.href = url;
     a.target = "_blank";
@@ -195,27 +202,37 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
     a.remove();
   };
 
-  const handleOpenPdfInNewTab = () => {
+  const handleOpenInNewTab = () => {
     if (!fileUrl) {
       toast.error("No file URL available");
       return;
     }
-    console.log("[PDF] Opening:", fileUrl.startsWith("data:") ? "[data URL]" : fileUrl);
     try {
-      // Any non-data URL (http, https, relative path, blob) — open directly.
+      // PowerPoint remote URLs → Office Online viewer for in-browser preview.
+      if (isPpt && !fileUrl.startsWith("data:")) {
+        const viewer = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(fileUrl)}`;
+        openUrlInNewTab(viewer);
+        return;
+      }
+      // PowerPoint data URL → cannot preview inline; trigger download.
+      if (isPpt) {
+        handleDownload();
+        return;
+      }
+      // Non-data URL — open directly.
       if (!fileUrl.startsWith("data:")) {
         openUrlInNewTab(fileUrl);
         return;
       }
-      // data: URL → convert to blob URL so the browser serves it as application/pdf.
+      // data: URL → convert to blob URL (PDF).
       const blob = dataUrlToBlob(fileUrl);
       const pdfBlob = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" });
       const url = URL.createObjectURL(pdfBlob);
       openUrlInNewTab(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      console.error("[PDF] Open failed:", err);
-      toast.error("Could not open PDF. Try downloading instead.");
+      console.error("[Open] Failed:", err);
+      toast.error("Could not open file. Try downloading instead.");
     }
   };
 
