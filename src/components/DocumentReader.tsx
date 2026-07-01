@@ -85,12 +85,10 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
       setSearchOpen(false);
 
       try {
-        // ===== PDF: do NOT render inline (Chrome blocks iframes for some PDFs).
-        // Show metadata card with "Open in new tab" and "Download" actions instead.
-        if (originalKind === "pdf") {
+        // ===== PDF & PPT/PPTX: show metadata card (no inline preview) =====
+        if (originalKind === "pdf" || originalKind === "ppt" || originalKind === "pptx") {
           return;
         }
-
 
         // ===== DOCX =====
         if (originalKind === "docx") {
@@ -101,31 +99,8 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
           return;
         }
 
-        // ===== PPT / PPTX: convert to PDF and view =====
-        if (originalKind === "ppt" || originalKind === "pptx") {
-          const hash = await hashString(fileUrl);
-          let pdfData = getCached(hash, "pdf");
-          if (!pdfData) {
-            setConverting(true);
-            pdfData = await convertToPdf(fileUrl, fileName, originalKind);
-            if (!cancelled) setConverting(false);
-          }
-          if (pdfData) {
-            const blob = dataUrlToBlob(pdfData);
-            createdUrl = URL.createObjectURL(blob);
-            if (!cancelled) {
-              setPdfBlobUrl(createdUrl);
-              setUsingConverted(true);
-            }
-            return;
-          }
-          // No fallback preview for PPT; show message
-          return;
-        }
-
         // ===== .doc legacy =====
         if (originalKind === "doc") {
-          // Cannot preview natively; user can download as PDF
           return;
         }
 
