@@ -33,8 +33,8 @@ export default function StaffDashboard() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl lg:text-3xl font-bold">
-          Welcome back, Teacher! 👋
+        <h1 className="text-2xl lg:text-3xl font-bold" translate="no">
+          <span>Welcome back, Teacher!</span> <span>👋</span>
         </h1>
         <p className="text-muted-foreground mt-1">Good to have you here. Let's make today count.</p>
         <p className="text-sm font-semibold text-primary mt-2 italic tracking-wide">ALWAYS STRIVING FOR EXCELLENCE</p>
