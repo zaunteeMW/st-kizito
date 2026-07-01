@@ -270,9 +270,9 @@ export function DocumentReader({ open, onOpenChange, fileUrl, fileName, title, f
                 </>
               )}
               <Button size="sm" variant="outline" className="gap-1.5 hidden sm:inline-flex" onClick={handleDownload}>
-                <Download className="w-3.5 h-3.5" /> PDF
+                <Download className="w-3.5 h-3.5" /> {isPpt ? (originalKind === "pptx" ? "PPTX" : "PPT") : "PDF"}
               </Button>
-              <Button size="icon" variant="outline" className="h-8 w-8 sm:hidden" onClick={handleDownload} title="Download PDF">
+              <Button size="icon" variant="outline" className="h-8 w-8 sm:hidden" onClick={handleDownload} title="Download">
                 <Download className="w-4 h-4" />
               </Button>
             </div>
